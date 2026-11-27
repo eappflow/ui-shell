@@ -4,7 +4,9 @@ import { createPinia } from "pinia";
 import { useAuthStore } from "../useAuthStore";
 import {
   AUTH_SERVICE_KEY,
+  GOOGLE_SSO_SERVICE_KEY,
   type AuthService,
+  type GoogleSSOService,
   type SessionAuthService,
   type TokenAuthService,
 } from "../../services/interfaces";
@@ -52,7 +54,7 @@ function createTokenAuthService(
   };
 }
 
-function setup(authService: AuthService) {
+function setup(authService: AuthService, googleSSOService?: GoogleSSOService) {
   let store!: ReturnType<typeof useAuthStore>;
   mount(
     {
@@ -64,7 +66,10 @@ function setup(authService: AuthService) {
     {
       global: {
         plugins: [createPinia()],
-        provide: { [AUTH_SERVICE_KEY as symbol]: authService },
+        provide: {
+          [AUTH_SERVICE_KEY as symbol]: authService,
+          [GOOGLE_SSO_SERVICE_KEY as symbol]: googleSSOService,
+        },
       },
     },
   );
@@ -210,6 +215,46 @@ describe("useAuthStore in token mode", () => {
     await store.logout();
     expect(service.logout).toHaveBeenCalledWith({ refreshToken: "ref-1" });
     expect(localStorage.getItem("refresh_token")).toBeNull();
+  });
+});
+
+describe("useAuthStore Google SSO", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("signs in with the tokens the Google ID token is exchanged for", async () => {
+    const google: GoogleSSOService = {
+      clientId: "client-1",
+      login: vi.fn(async () => ({
+        accessToken: "g-tok",
+        refreshToken: "g-ref",
+      })),
+    };
+    const store = setup(
+      createTokenAuthService(async () => testUser),
+      google,
+    );
+
+    await store.loginWithGoogleSSO("id-token");
+
+    expect(google.login).toHaveBeenCalledWith({ credential: "id-token" });
+    expect(localStorage.getItem("access_token")).toBe("g-tok");
+    expect(localStorage.getItem("refresh_token")).toBe("g-ref");
+    expect(store.isAuthenticated).toBe(true);
+  });
+
+  it("has no Google button without a service or when it is disabled", () => {
+    const auth = createTokenAuthService(async () => testUser);
+
+    expect(setup(auth).googleSSOClientId).toBeNull();
+    expect(
+      setup(auth, { enabled: false, clientId: "c", login: vi.fn() })
+        .googleSSOClientId,
+    ).toBeNull();
+    expect(
+      setup(auth, { clientId: "c", login: vi.fn() }).googleSSOClientId,
+    ).toBe("c");
   });
 });
 
