@@ -50,6 +50,8 @@ import {
   type UserPreferencesService,
   type MicrosoftSSOService,
   MICROSOFT_SSO_SERVICE_KEY,
+  type GoogleSSOService,
+  GOOGLE_SSO_SERVICE_KEY,
   I18n_CONFIG_KEY,
 } from "./services/interfaces";
 import { defaultParseApiError } from "./services/defaultParseApiError";
@@ -93,6 +95,7 @@ export interface EAppFlowUIShellPluginOptions {
   services?: {
     authService?: AuthService;
     microsoftSSOService?: MicrosoftSSOService;
+    googleSSOService?: GoogleSSOService;
     menuService?: MenuService;
     themeService?: ThemeService;
     /** Where the user's preferences (dark mode, language, pinned pages) are kept; this browser's localStorage by default */
@@ -157,6 +160,9 @@ export const EAppFlowUIShell = {
     }
     if (services?.microsoftSSOService) {
       app.provide(MICROSOFT_SSO_SERVICE_KEY, services.microsoftSSOService);
+    }
+    if (services?.googleSSOService) {
+      app.provide(GOOGLE_SSO_SERVICE_KEY, services.googleSSOService);
     }
 
     // useEafForm lives in ui-shell-components and can't import ui-shell's

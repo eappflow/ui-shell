@@ -3,6 +3,7 @@ import { ref, computed, inject } from "vue";
 import type { AuthResult, PasswordResetTokenStatus, User } from "../types";
 import {
   AUTH_SERVICE_KEY,
+  GOOGLE_SSO_SERVICE_KEY,
   MICROSOFT_SSO_SERVICE_KEY,
   type AuthService,
 } from "../services/interfaces";
@@ -29,6 +30,9 @@ export const useAuthStore = defineStore("auth", () => {
     inject(MICROSOFT_SSO_SERVICE_KEY, undefined) ??
     createDefaultMicrosoftSSOConfig();
 
+  // Optional - without it the login page has no Google button
+  const googleSSOService = inject(GOOGLE_SSO_SERVICE_KEY, undefined);
+
   // Get AuthService via DI, fall back to default (throws on real use)
   const authService: AuthService =
     inject(AUTH_SERVICE_KEY, undefined) ?? createDefaultAuthService();
@@ -45,6 +49,12 @@ export const useAuthStore = defineStore("auth", () => {
   const isUsingMicrosoftSSO = computed(
     () => microsoftSSOService.enabled !== false,
   );
+
+  /** The client ID Google's sign-in button is rendered with, `null` when there is no button */
+  const googleSSOClientId =
+    googleSSOService?.enabled !== false && googleSSOService?.clientId
+      ? googleSSOService.clientId
+      : null;
 
   // The access token is a transport detail, not auth state: in session mode the
   // credential lives in an HttpOnly cookie and never reaches JS, so a hydrated
@@ -356,6 +366,21 @@ export const useAuthStore = defineStore("auth", () => {
 
   // ─── Microsoft SSO End ──────────────────────────────────────────────────────────
 
+  /** Signs in with the ID token Google's sign-in button hands back. */
+  async function loginWithGoogleSSO(credential: string): Promise<void> {
+    sessionEpoch++;
+    actionValidation.clearErrors();
+    try {
+      if (!googleSSOService) {
+        throw new Error("[ui-shell] No GoogleSSOService provided.");
+      }
+      await completeLogin(await googleSSOService.login({ credential }));
+    } catch (error) {
+      actionValidation.handleApiError(error);
+      throw error;
+    }
+  }
+
   // Initialize on store creation. Deferred by one microtask: this store is created
   // synchronously during EAppFlowUIShell's plugin install(), which runs before the host
   // app calls setAxiosInstance() (see apps/web-hq-portal/src/main.ts) - calling this
@@ -380,6 +405,7 @@ export const useAuthStore = defineStore("auth", () => {
     isInitializing,
     isAuthenticated,
     isUsingMicrosoftSSO,
+    googleSSOClientId,
     microsoftAccountLinkResult,
     userPermissions,
     userName,
@@ -400,5 +426,6 @@ export const useAuthStore = defineStore("auth", () => {
     linkMicrosoftAccount,
     clearMicrosoftAccountLinkResult,
     initializeMsalInstance,
+    loginWithGoogleSSO,
   };
 });

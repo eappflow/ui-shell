@@ -22,6 +22,7 @@ import type {
   ThemeSettings,
   AppConfig,
   MicrosoftSSOLoginRequest,
+  GoogleSSOLoginRequest,
   I18nConfig,
 } from "../types";
 import type { EafMenuModule } from "../types";
@@ -120,6 +121,23 @@ export type MicrosoftSSOConfig = Pick<
   scopes: Array<string>;
 };
 
+// ─── Google SSO Service ──────────────────────────────────────────────────────
+
+/**
+ * "Sign in with Google" on the login page, via Google Identity Services. Not
+ * provided, or `enabled: false`, hides the button.
+ */
+export interface GoogleSSOService {
+  enabled?: boolean;
+  /** OAuth client ID of the Google Cloud project; its authorized JavaScript origins must list the app's */
+  clientId: string;
+  /**
+   * Exchange the Google ID token for the shell's access token. Resolves with
+   * nothing when the AuthService is in `session` mode.
+   */
+  login(request: GoogleSSOLoginRequest): Promise<AuthResult | void>;
+}
+
 // ─── Menu Service ────────────────────────────────────────────────────────────
 
 export interface MenuService {
@@ -179,5 +197,7 @@ export const USER_PREFERENCES_SERVICE_KEY: InjectionKey<UserPreferencesService> 
   Symbol("userPreferencesService");
 export const MICROSOFT_SSO_SERVICE_KEY: InjectionKey<MicrosoftSSOService> =
   Symbol("microsoftSSOService");
+export const GOOGLE_SSO_SERVICE_KEY: InjectionKey<GoogleSSOService> =
+  Symbol("googleSSOService");
 export const APP_CONFIG_KEY: InjectionKey<AppConfig> = Symbol("appConfig");
 export const I18n_CONFIG_KEY: InjectionKey<I18nConfig> = Symbol("i18nConfig");
