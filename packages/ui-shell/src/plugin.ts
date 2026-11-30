@@ -188,7 +188,7 @@ export const EAppFlowUIShell = {
     // ── 5. Navigation guards ─────────────────────────────────────────────
     createNavigationGuards(router, routerOptions?.guards);
 
-    // The header's breadcrumb follows the way the user goes
+    // The header's breadcrumb follows where the user is
     const breadcrumb = useBreadcrumbStore(pinia);
     router.afterEach((to, _from, failure) => {
       if (!failure) breadcrumb.visit(to);

@@ -1,6 +1,8 @@
 import type { RouteLocationNormalized } from "vue-router";
 
-/** One page of the way the user came, from the menu page they started at to the one they're on. */
+type PageRoute = Pick<RouteLocationNormalized, "path" | "params" | "matched">;
+
+/** One level of where the page is: its menu page, the pages above it, the page itself. */
 export interface TrailEntry {
   /** The page whatever its tab or query, see `pageKey` */
   key: string;
@@ -14,59 +16,21 @@ export interface TrailEntry {
   titleLabel?: string;
 }
 
-export interface TrailVisit {
-  key: string;
+/** A page the user has been on, remembered to name it and lead back to it while it's above the current one. */
+export interface VisitedPage {
   fullPath: string;
-  /** The page is a menu item itself: the trail starts anew there */
-  isMenuPage: boolean;
-  /** The menu page it belongs to, which starts a trail the user didn't walk (a link from elsewhere) */
-  menuPath?: string;
+  /** Its path without the tab, the start of its subpages' paths ("/workflow/7") */
+  basePath: string;
+  label?: string;
+  titleLabel?: string;
 }
 
-/** How many pages the trail keeps after its menu page; the oldest give way first. */
-const MAX_PAGES = 8;
+const PARAM = /:(\w+)(\([^)]*\))?([?*+])?/g;
+const OPTIONAL_SEGMENT = /^:\w+(\([^)]*\))?[?*]$/;
 
-/**
- * The trail after going to a page: a menu page starts it anew, a page already on it cuts it back there (the
- * user went back), any other page is added to its end. A page above the last ones (its path starts theirs,
- * a record's page left from one of its subpages) takes their place. A page met without a trail hangs under
- * its menu page.
- */
-export function nextTrail(
-  trail: TrailEntry[],
-  visit: TrailVisit,
-): TrailEntry[] {
-  if (visit.isMenuPage) {
-    return [{ key: visit.key, fullPath: visit.fullPath, menuPath: visit.key }];
-  }
-
-  const at = trail.findIndex((entry) => entry.key === visit.key);
-  if (at >= 0) {
-    return [...trail.slice(0, at), { ...trail[at], fullPath: visit.fullPath }];
-  }
-
-  const pathOf = (fullPath: string) => fullPath.split(/[?#]/)[0];
-  const below = (entry: TrailEntry) =>
-    !entry.menuPath &&
-    pathOf(entry.fullPath).startsWith(`${pathOf(visit.fullPath)}/`);
-  let kept = trail.length;
-  while (kept > 0 && below(trail[kept - 1])) kept--;
-  const walked = trail.slice(0, kept);
-
-  const start =
-    walked.length || !visit.menuPath
-      ? walked
-      : [
-          {
-            key: visit.menuPath,
-            fullPath: visit.menuPath,
-            menuPath: visit.menuPath,
-          },
-        ];
-  const next = [...start, { key: visit.key, fullPath: visit.fullPath }];
-  return next.length > MAX_PAGES + 1
-    ? [next[0], ...next.slice(next.length - MAX_PAGES)]
-    : next;
+/** The route record that makes the page: its first one with params, whatever tab is open below it. */
+function pageRecord(route: PageRoute) {
+  return route.matched.find((matched) => /:\w/.test(matched.path));
 }
 
 /**
@@ -74,14 +38,26 @@ export function nextTrail(
  * ("/franchisees/:id" with id=7, for /franchisees/7/profile and /franchisees/7/units alike), else its path.
  * Optional params (a tab in the path) don't count.
  */
-export function pageKey(route: RouteLocationNormalized): string {
-  const record = route.matched.find((matched) => /:\w/.test(matched.path));
+export function pageKey(route: PageRoute): string {
+  const record = pageRecord(route);
   if (!record) return route.path;
 
-  const required = [...record.path.matchAll(/:(\w+)(\([^)]*\))?([?*+])?/g)]
+  const required = [...record.path.matchAll(PARAM)]
     .filter(([, , , modifier]) => modifier !== "?" && modifier !== "*")
     .map(([, name]) => `${name}=${String(route.params[name])}`);
   return `${record.path}#${required.join("&")}`;
+}
+
+/** The page's path without its tab: as many segments as its record has, optional params left out. */
+export function basePathOf(route: PageRoute): string {
+  const record = pageRecord(route);
+  if (!record) return route.path;
+
+  const depth = record.path
+    .split("/")
+    .filter((segment) => segment && !OPTIONAL_SEGMENT.test(segment)).length;
+  const segments = route.path.split("/").filter(Boolean).slice(0, depth);
+  return `/${segments.join("/")}`;
 }
 
 /** The menu page a path belongs to: the menu path it is, or the longest one it starts with. */
@@ -92,4 +68,25 @@ export function menuPathOf(
   return menuPaths
     .filter((menuPath) => path === menuPath || path.startsWith(`${menuPath}/`))
     .sort((a, b) => b.length - a.length)[0];
+}
+
+/**
+ * The visited pages above the current one, top first: those whose base path the current path starts with,
+ * below its menu page. Nothing else stays: a record reached from another of the same depth takes its place.
+ */
+export function pagesAbove(
+  path: string,
+  currentKey: string,
+  menuPath: string | undefined,
+  visited: ReadonlyMap<string, VisitedPage>,
+): [string, VisitedPage][] {
+  return [...visited]
+    .filter(
+      ([key, page]) =>
+        key !== currentKey &&
+        !!page.basePath &&
+        path.startsWith(`${page.basePath}/`) &&
+        (!menuPath || page.basePath.length > menuPath.length),
+    )
+    .sort(([, a], [, b]) => a.basePath.length - b.basePath.length);
 }
