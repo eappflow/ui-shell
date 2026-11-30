@@ -73,6 +73,7 @@ import AuthorizedLayout from "./layouts/AuthorizedLayout.vue";
 import { useAuthStore } from "./stores/useAuthStore";
 import { useEafNavigationStore } from "./stores/useEafNavigationStore";
 import { useLayoutStore } from "./stores/useLayoutStore";
+import { useBreadcrumbStore } from "./stores/useBreadcrumbStore";
 import { createEafI18n } from "./composables/createEafI18n";
 import { menuLabel } from "./utils/menuLabel";
 import type { Composer } from "vue-i18n";
@@ -186,6 +187,12 @@ export const EAppFlowUIShell = {
 
     // ── 5. Navigation guards ─────────────────────────────────────────────
     createNavigationGuards(router, routerOptions?.guards);
+
+    // The header's breadcrumb follows the way the user goes
+    const breadcrumb = useBreadcrumbStore(pinia);
+    router.afterEach((to, _from, failure) => {
+      if (!failure) breadcrumb.visit(to);
+    });
 
     // ── 6. AI chat tools ─────────────────────────────────────────────────
     const aiTools = [

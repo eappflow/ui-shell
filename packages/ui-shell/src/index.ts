@@ -71,6 +71,7 @@ export { useEafNavigation } from "./composables/useEafNavigation";
 export { usePinnedPages } from "./composables/usePinnedPages";
 export { useEafLayout as useLayout } from "./composables/useEafLayout";
 export { usePageTitle } from "./composables/usePageTitle";
+export { useBreadcrumb } from "./composables/useBreadcrumb";
 export {
   createScopedI18n,
   type ScopedT,
