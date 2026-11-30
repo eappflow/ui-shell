@@ -49,6 +49,18 @@ describe("nextTrail", () => {
     expect(trail[1].fullPath).toBe("/units/1/documents");
   });
 
+  it("puts a page above the last one in its place", () => {
+    const trail = walk(
+      menu("/workflow"),
+      page("version-1", "/workflow/7/versions/1"),
+      page("workflow-7", "/workflow/7"),
+    );
+    expect(trail.map((entry) => entry.key)).toEqual([
+      "/workflow",
+      "workflow-7",
+    ]);
+  });
+
   it("hangs a page reached from a link under its menu page", () => {
     const trail = walk(page("unit-1", "/units/1", "/units"));
     expect(trail.map((entry) => entry.key)).toEqual(["/units", "unit-1"]);

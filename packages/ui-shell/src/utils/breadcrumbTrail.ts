@@ -28,7 +28,9 @@ const MAX_PAGES = 8;
 
 /**
  * The trail after going to a page: a menu page starts it anew, a page already on it cuts it back there (the
- * user went back), any other page is added to its end. A page met without a trail hangs under its menu page.
+ * user went back), any other page is added to its end. A page above the last ones (its path starts theirs,
+ * a record's page left from one of its subpages) takes their place. A page met without a trail hangs under
+ * its menu page.
  */
 export function nextTrail(
   trail: TrailEntry[],
@@ -43,9 +45,17 @@ export function nextTrail(
     return [...trail.slice(0, at), { ...trail[at], fullPath: visit.fullPath }];
   }
 
+  const pathOf = (fullPath: string) => fullPath.split(/[?#]/)[0];
+  const below = (entry: TrailEntry) =>
+    !entry.menuPath &&
+    pathOf(entry.fullPath).startsWith(`${pathOf(visit.fullPath)}/`);
+  let kept = trail.length;
+  while (kept > 0 && below(trail[kept - 1])) kept--;
+  const walked = trail.slice(0, kept);
+
   const start =
-    trail.length || !visit.menuPath
-      ? trail
+    walked.length || !visit.menuPath
+      ? walked
       : [
           {
             key: visit.menuPath,
