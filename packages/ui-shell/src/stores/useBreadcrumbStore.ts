@@ -1,7 +1,6 @@
 import { defineStore } from "pinia";
-import { computed, reactive, ref, watchEffect } from "vue";
+import { computed, reactive, ref, watch, watchEffect } from "vue";
 import type { RouteLocationNormalized } from "vue-router";
-import type { EafMenuItem, EafMenuModule } from "../types";
 import {
   basePathOf,
   menuPathOf,
@@ -10,8 +9,12 @@ import {
   type TrailEntry,
   type VisitedPage,
 } from "../utils/breadcrumbTrail";
+import { useAuthStore } from "./useAuthStore";
 import { useEafNavigationStore } from "./useEafNavigationStore";
 import { useLayoutStore } from "./useLayoutStore";
+
+/** How many visited pages are remembered; the longest unvisited are forgotten first. */
+const MAX_VISITED = 50;
 
 /**
  * Where the page is, for the header's breadcrumb: its menu page, the pages above it by path and the page
@@ -21,10 +24,14 @@ import { useLayoutStore } from "./useLayoutStore";
 export const useBreadcrumbStore = defineStore("eaf-breadcrumb", () => {
   const navigation = useEafNavigationStore();
   const layout = useLayoutStore();
+  const auth = useAuthStore();
 
+  /** By key, the most recently visited last */
   const visited = reactive(new Map<string, VisitedPage>());
-  /** Where each path was left, its query included: a menu page leads back there */
-  const leftAt = reactive(new Map<string, string>());
+  /** What pages call themselves (useBreadcrumb) */
+  const labels = reactive(new Map<string, string>());
+  /** Their tab's titles, for pages that give no label */
+  const titles = reactive(new Map<string, string>());
   const current = ref<{ key: string; path: string; parent?: string }>();
 
   const menuEntries = computed(() =>
@@ -35,12 +42,17 @@ export const useBreadcrumbStore = defineStore("eaf-breadcrumb", () => {
 
   function visit(route: RouteLocationNormalized): void {
     const key = pageKey(route);
+    visited.delete(key);
     visited.set(key, {
-      ...visited.get(key),
+      key,
       fullPath: route.fullPath,
       basePath: basePathOf(route),
     });
-    leftAt.set(route.path, route.fullPath);
+    for (const oldest of [...visited.keys()].slice(0, -MAX_VISITED)) {
+      visited.delete(oldest);
+      labels.delete(oldest);
+      titles.delete(oldest);
+    }
     current.value = {
       key,
       path: route.path,
@@ -59,49 +71,48 @@ export const useBreadcrumbStore = defineStore("eaf-breadcrumb", () => {
     return { ...current.value, isMenuPage, menuPath };
   });
 
+  /** The named levels, top first; the page the user is on isn't one while it loads its name. */
   const trail = computed<TrailEntry[]>(() => {
     if (!location.value) return [];
     const { key, path, menuPath, isMenuPage } = location.value;
 
-    const menu: TrailEntry[] = menuPath
+    const menuEntry = menuEntries.value.find(
+      ({ item }) => item.path === menuPath,
+    );
+    const menu: TrailEntry[] = menuEntry
       ? [
           {
-            key: menuPath,
-            fullPath: leftAt.get(menuPath) ?? menuPath,
-            menuPath,
+            key: menuEntry.item.path,
+            fullPath:
+              visited.get(menuEntry.item.path)?.fullPath ?? menuEntry.item.path,
+            menu: menuEntry,
+            isCurrent: isMenuPage,
           },
         ]
       : [];
     if (isMenuPage) return menu;
 
+    const here = visited.get(key);
     const pages = [
-      ...pagesAbove(path, key, menuPath, visited),
-      [key, visited.get(key)] as const,
-    ];
-    return [
-      ...menu,
-      ...pages.map(([pageKey, page]) => ({
-        key: pageKey,
-        fullPath: page?.fullPath ?? path,
-        label: page?.label,
-        titleLabel: page?.titleLabel,
-      })),
-    ];
+      ...pagesAbove(path, key, menuPath, visited.values()),
+      ...(here ? [here] : []),
+    ].map((page) => ({
+      key: page.key,
+      fullPath: page.fullPath,
+      label: labels.get(page.key) ?? titles.get(page.key),
+      isCurrent: page.key === key,
+    }));
+    return [...menu, ...pages.filter((page) => page.label)];
   });
+
+  /** The nearest level above the page, where "back" leads. */
+  const back = computed(() =>
+    trail.value.filter((entry) => !entry.isCurrent).at(-1),
+  );
 
   /** Names the page with this key, here and wherever it shows up above another page later. */
   function setLabel(key: string, label: string): void {
-    const page = visited.get(key);
-    if (page) page.label = label;
-    // Named before the router finished going there: `visit` fills in the rest
-    else visited.set(key, { fullPath: "", basePath: "", label });
-  }
-
-  /** The menu item a trail starts at, and its group. */
-  function menuItemOf(
-    path: string,
-  ): { group: EafMenuModule; item: EafMenuItem } | undefined {
-    return menuEntries.value.find(({ item }) => item.path === path);
+    labels.set(key, label);
   }
 
   // A page that gives no label of its own is named by its tab's title, kept once the user leaves it.
@@ -109,12 +120,23 @@ export const useBreadcrumbStore = defineStore("eaf-breadcrumb", () => {
   watchEffect(
     () => {
       if (!location.value || location.value.isMenuPage) return;
-      const page = visited.get(location.value.key);
       const title = layout.pageTitles.at(-1)?.();
-      if (page && title) page.titleLabel = title;
+      if (title) titles.set(location.value.key, title);
     },
     { flush: "post" },
   );
 
-  return { trail, visit, setLabel, menuItemOf };
+  // Pages and names belong to the user who saw them.
+  watch(
+    () => auth.isAuthenticated,
+    (isAuthenticated) => {
+      if (isAuthenticated) return;
+      visited.clear();
+      labels.clear();
+      titles.clear();
+      current.value = undefined;
+    },
+  );
+
+  return { trail, back, visit, setLabel };
 });

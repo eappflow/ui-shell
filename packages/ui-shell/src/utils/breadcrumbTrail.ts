@@ -1,28 +1,28 @@
 import type { RouteLocationNormalized } from "vue-router";
+import type { EafMenuItem, EafMenuModule } from "../types";
 
 type PageRoute = Pick<RouteLocationNormalized, "path" | "params" | "matched">;
 
-/** One level of where the page is: its menu page, the pages above it, the page itself. */
+/** One named level of where the page is: its menu page, a page above it, the page itself. */
 export interface TrailEntry {
   /** The page whatever its tab or query, see `pageKey` */
   key: string;
   /** Where to go back to: the page as the user left it, its tab and filters included */
   fullPath: string;
-  /** Set on a menu page: its menu item's path, which names it */
-  menuPath?: string;
-  /** What the page calls itself (useBreadcrumb) */
+  /** Set on a menu page: its menu item, which names it, and the item's group */
+  menu?: { group: EafMenuModule; item: EafMenuItem };
+  /** What the page calls itself (useBreadcrumb), else its tab's title */
   label?: string;
-  /** Its tab's title (usePageTitle), while it gave no label of its own */
-  titleLabel?: string;
+  /** The page the user is on */
+  isCurrent?: boolean;
 }
 
-/** A page the user has been on, remembered to name it and lead back to it while it's above the current one. */
+/** A page the user has been on: where they left it, and where its subpages' paths start. */
 export interface VisitedPage {
+  key: string;
   fullPath: string;
-  /** Its path without the tab, the start of its subpages' paths ("/workflow/7") */
+  /** Its path without the tab ("/workflow/7") */
   basePath: string;
-  label?: string;
-  titleLabel?: string;
 }
 
 const PARAM = /:(\w+)(\([^)]*\))?([?*+])?/g;
@@ -33,6 +33,11 @@ function pageRecord(route: PageRoute) {
   return route.matched.find((matched) => /:\w/.test(matched.path));
 }
 
+/** The route the page is made by, e.g. "/franchisees/:id": a reused page component keeps it. */
+export function pageRoutePath(route: PageRoute): string {
+  return pageRecord(route)?.path ?? route.path;
+}
+
 /**
  * One key per page whatever its tab: the route up to its first record with required params and their values
  * ("/franchisees/:id" with id=7, for /franchisees/7/profile and /franchisees/7/units alike), else its path.
@@ -40,12 +45,14 @@ function pageRecord(route: PageRoute) {
  */
 export function pageKey(route: PageRoute): string {
   const record = pageRecord(route);
-  if (!record) return route.path;
-
-  const required = [...record.path.matchAll(PARAM)]
-    .filter(([, , , modifier]) => modifier !== "?" && modifier !== "*")
-    .map(([, name]) => `${name}=${String(route.params[name])}`);
-  return `${record.path}#${required.join("&")}`;
+  const required = record
+    ? [...record.path.matchAll(PARAM)]
+        .filter(([, , , modifier]) => modifier !== "?" && modifier !== "*")
+        .map(([, name]) => `${name}=${String(route.params[name])}`)
+    : [];
+  return record && required.length
+    ? `${record.path}#${required.join("&")}`
+    : route.path;
 }
 
 /** The page's path without its tab: as many segments as its record has, optional params left out. */
@@ -60,33 +67,39 @@ export function basePathOf(route: PageRoute): string {
   return `/${segments.join("/")}`;
 }
 
+/** The path is the base path or one below it. */
+function isWithin(path: string, base: string): boolean {
+  return path === base || path.startsWith(`${base}/`);
+}
+
 /** The menu page a path belongs to: the menu path it is, or the longest one it starts with. */
 export function menuPathOf(
   path: string,
   menuPaths: string[],
 ): string | undefined {
   return menuPaths
-    .filter((menuPath) => path === menuPath || path.startsWith(`${menuPath}/`))
+    .filter((menuPath) => isWithin(path, menuPath))
     .sort((a, b) => b.length - a.length)[0];
 }
 
 /**
  * The visited pages above the current one, top first: those whose base path the current path starts with,
- * below its menu page. Nothing else stays: a record reached from another of the same depth takes its place.
+ * below its menu page when the path is under it. Nothing else stays: a record reached from another of the
+ * same depth takes its place.
  */
 export function pagesAbove(
   path: string,
   currentKey: string,
   menuPath: string | undefined,
-  visited: ReadonlyMap<string, VisitedPage>,
-): [string, VisitedPage][] {
+  visited: Iterable<VisitedPage>,
+): VisitedPage[] {
+  const underMenu = !!menuPath && isWithin(path, menuPath);
   return [...visited]
     .filter(
-      ([key, page]) =>
-        key !== currentKey &&
-        !!page.basePath &&
+      (page) =>
+        page.key !== currentKey &&
         path.startsWith(`${page.basePath}/`) &&
-        (!menuPath || page.basePath.length > menuPath.length),
+        (!underMenu || page.basePath.startsWith(`${menuPath}/`)),
     )
-    .sort(([, a], [, b]) => a.basePath.length - b.basePath.length);
+    .sort((a, b) => a.basePath.length - b.basePath.length);
 }

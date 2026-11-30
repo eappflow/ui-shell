@@ -38,34 +38,21 @@ interface Crumb extends MenuItem {
 }
 
 function labelOf(entry: TrailEntry): string {
-  if (entry.menuPath) {
-    const menu = breadcrumb.menuItemOf(entry.menuPath);
-    if (menu) return menuLabel(i18n, menu.item);
-  }
-  return entry.label ?? entry.titleLabel ?? "";
+  return entry.menu ? menuLabel(i18n, entry.menu.item) : (entry.label ?? "");
 }
 
 const group = computed(() => {
-  const start = breadcrumb.trail[0];
-  const menu = start?.menuPath
-    ? breadcrumb.menuItemOf(start.menuPath)
-    : undefined;
+  const menu = breadcrumb.trail[0]?.menu;
   return menu ? menuLabel(i18n, menu.group) : null;
 });
 
-/** The named pages of the trail, the last one being the page the user is on. */
 const pages = computed<Crumb[]>(() =>
-  breadcrumb.trail
-    .map((entry, index, trail) => {
-      const current = index === trail.length - 1;
-      return {
-        label: labelOf(entry),
-        to: current ? undefined : entry.fullPath,
-        current,
-        class: "min-w-0",
-      };
-    })
-    .filter((page) => page.label),
+  breadcrumb.trail.map((entry) => ({
+    label: labelOf(entry),
+    to: entry.isCurrent ? undefined : entry.fullPath,
+    current: entry.isCurrent,
+    class: "min-w-0",
+  })),
 );
 
 const items = computed<Crumb[]>(() => {
@@ -82,14 +69,20 @@ const items = computed<Crumb[]>(() => {
     : shown;
 });
 
-const back = computed(() => pages.value.at(-2));
+const back = computed(
+  () =>
+    breadcrumb.back && {
+      label: labelOf(breadcrumb.back),
+      to: breadcrumb.back.fullPath,
+    },
+);
 </script>
 
 <template>
   <div v-if="pages.length" class="min-w-0" data-testid="breadcrumb">
     <!-- Narrow screens: back to the page above. -->
     <RouterLink
-      v-if="back?.to"
+      v-if="back"
       :to="back.to"
       class="flex max-w-[60vw] items-center gap-1 text-sm text-eaf-ink-muted no-underline hover:text-eaf-ink md:hidden"
       data-testid="breadcrumb-back"

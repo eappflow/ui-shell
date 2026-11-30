@@ -16,6 +16,13 @@ const route = (path: string, paths: string[], params: Record<string, string>) =>
   }) as unknown as RouteLocationNormalized;
 
 describe("pageKey", () => {
+  it("is the path of a page with no required params", () => {
+    const paths = ["/", "/dashboards/:id?"];
+    expect(pageKey(route("/dashboards/a", paths, { id: "a" }))).toBe(
+      "/dashboards/a",
+    );
+  });
+
   it("is one page whatever its tab", () => {
     const profile = route(
       "/franchisees/7/profile",
@@ -83,23 +90,20 @@ describe("menuPathOf", () => {
 });
 
 describe("pagesAbove", () => {
-  const visited = new Map<string, VisitedPage>([
-    ["/workflow", { fullPath: "/workflow", basePath: "/workflow" }],
-    ["workflow-7", { fullPath: "/workflow/7", basePath: "/workflow/7" }],
-    [
-      "shareholder-5",
-      { fullPath: "/shareholders/5", basePath: "/shareholders/5" },
-    ],
-    [
-      "version-1",
-      {
-        fullPath: "/workflow/7/versions/1",
-        basePath: "/workflow/7/versions/1",
-      },
-    ],
-  ]);
+  const page = (key: string, basePath: string): VisitedPage => ({
+    key,
+    fullPath: basePath,
+    basePath,
+  });
+  const visited = [
+    page("/workflow", "/workflow"),
+    page("workflow-7", "/workflow/7"),
+    page("shareholder-5", "/shareholders/5"),
+    page("version-1", "/workflow/7/versions/1"),
+    page("report-5", "/reports/5"),
+  ];
   const keys = (path: string, key: string, menuPath?: string) =>
-    pagesAbove(path, key, menuPath, visited).map(([pageKey]) => pageKey);
+    pagesAbove(path, key, menuPath, visited).map((above) => above.key);
 
   it("keeps the visited pages the path starts with, below its menu page", () => {
     expect(keys("/workflow/7/versions/1", "version-1", "/workflow")).toEqual([
@@ -115,5 +119,11 @@ describe("pagesAbove", () => {
 
   it("drops the pages below the one the user went up to", () => {
     expect(keys("/workflow/7", "workflow-7", "/workflow")).toEqual([]);
+  });
+
+  it("keeps the pages above a route hung under another menu page", () => {
+    expect(keys("/reports/5/details", "details-5", "/dashboards/x")).toEqual([
+      "report-5",
+    ]);
   });
 });

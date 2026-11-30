@@ -13,7 +13,7 @@ const appConfig = inject(APP_CONFIG_KEY, { name: "App", version: "0.0.0" });
 
 // On a narrow screen the way back takes the app name's place.
 const breadcrumb = useBreadcrumbStore();
-const canGoBack = computed(() => breadcrumb.trail.length > 1);
+const canGoBack = computed(() => !!breadcrumb.back);
 
 defineProps<{
   /** Shows the "Ask AI" button, which emits `toggleAiChat` */
