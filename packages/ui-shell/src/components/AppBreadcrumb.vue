@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Breadcrumb from "primevue/breadcrumb";
+import type { MenuItem } from "primevue/menuitem";
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -8,22 +10,31 @@ import { menuLabel } from "../utils/menuLabel";
 import type { TrailEntry } from "../utils/breadcrumbTrail";
 
 /**
- * The way the user came to the page, in the header: the menu group, the menu page they started at and each
- * page after it, every one leading back to where it was left. A long way keeps its start and its last pages.
- * Narrow screens get a single "back" to the page before.
+ * Where the page is, in the header: its menu group, its menu page and the pages above it, every one leading
+ * back to where it was left. A long trail keeps its start and its last pages. Narrow screens get a single
+ * "back" to the page above.
  */
 const breadcrumb = useBreadcrumbStore();
 const i18n = useI18n({ useScope: "global" });
 const { t } = useScopedI18n();
 
-/** Pages shown before the "…" and after it, on a long way. */
+/** Pages shown before the "…" and after it, on a long trail. */
 const HEAD = 1;
 const TAIL = 2;
 
-interface Crumb {
+/** The header draws the trail on its own background, with no padding of its own. */
+const tokens = {
+  root: { padding: "0", background: "transparent", gap: "0.375rem" },
+};
+
+interface Crumb extends MenuItem {
   label: string;
-  /** Where it leads; none for the page the user is on */
+  /** Where it leads; none for the page the user is on, the group and the "…" */
   to?: string;
+  /** The page the user is on */
+  current?: boolean;
+  /** Pages give way to a narrow header by cutting their name, the group and the "…" keep theirs */
+  class: string;
 }
 
 function labelOf(entry: TrailEntry): string {
@@ -42,32 +53,41 @@ const group = computed(() => {
   return menu ? menuLabel(i18n, menu.group) : null;
 });
 
-const crumbs = computed<Crumb[]>(() =>
+/** The named pages of the trail, the last one being the page the user is on. */
+const pages = computed<Crumb[]>(() =>
   breadcrumb.trail
-    .map((entry, index, trail) => ({
-      label: labelOf(entry),
-      to: index < trail.length - 1 ? entry.fullPath : undefined,
-    }))
-    .filter((crumb) => crumb.label),
+    .map((entry, index, trail) => {
+      const current = index === trail.length - 1;
+      return {
+        label: labelOf(entry),
+        to: current ? undefined : entry.fullPath,
+        current,
+        class: "min-w-0",
+      };
+    })
+    .filter((page) => page.label),
 );
 
-const shown = computed<(Crumb | null)[]>(() =>
-  crumbs.value.length > HEAD + TAIL + 1
-    ? [...crumbs.value.slice(0, HEAD), null, ...crumbs.value.slice(-TAIL)]
-    : crumbs.value,
-);
+const items = computed<Crumb[]>(() => {
+  const shown =
+    pages.value.length > HEAD + TAIL + 1
+      ? [
+          ...pages.value.slice(0, HEAD),
+          { label: "…", class: "shrink-0" },
+          ...pages.value.slice(-TAIL),
+        ]
+      : pages.value;
+  return group.value
+    ? [{ label: group.value, class: "shrink-0" }, ...shown]
+    : shown;
+});
 
-const back = computed(() => crumbs.value.at(-2));
+const back = computed(() => pages.value.at(-2));
 </script>
 
 <template>
-  <nav
-    v-if="crumbs.length"
-    :aria-label="t('breadcrumb', 'Breadcrumb', 'Ścieżka')"
-    class="min-w-0"
-    data-testid="breadcrumb"
-  >
-    <!-- Narrow screens: back to the page before. -->
+  <div v-if="pages.length" class="min-w-0" data-testid="breadcrumb">
+    <!-- Narrow screens: back to the page above. -->
     <RouterLink
       v-if="back?.to"
       :to="back.to"
@@ -78,40 +98,36 @@ const back = computed(() => crumbs.value.at(-2));
       <span class="truncate">{{ back.label }}</span>
     </RouterLink>
 
-    <ol
-      class="m-0 hidden min-w-0 list-none items-center gap-1.5 p-0 text-sm md:flex"
+    <Breadcrumb
+      :model="items"
+      :dt="tokens"
+      :aria-label="t('breadcrumb', 'Breadcrumb', 'Ścieżka')"
+      class="hidden min-w-0 text-sm md:block"
     >
-      <li v-if="group" class="shrink-0 text-eaf-ink-muted">
-        {{ group }}
-      </li>
-      <template v-for="(crumb, index) in shown" :key="index">
-        <li
-          v-if="group || index > 0"
-          class="shrink-0 text-eaf-ink-muted"
-          aria-hidden="true"
+      <template #separator>
+        <i class="pi pi-angle-right text-xs text-eaf-ink-muted" />
+      </template>
+      <!-- PrimeVue types the label loosely; ours is always a string -->
+      <template #item="{ item }">
+        <RouterLink
+          v-if="item.to"
+          :to="item.to"
+          :title="item.label as string"
+          class="block max-w-60 truncate text-eaf-ink-muted no-underline hover:text-eaf-ink hover:underline"
+          data-testid="breadcrumb-link"
         >
-          <i class="pi pi-angle-right text-xs" />
-        </li>
-        <li v-if="!crumb" class="shrink-0 text-eaf-ink-muted">…</li>
-        <li v-else-if="crumb.to" class="min-w-0">
-          <RouterLink
-            :to="crumb.to"
-            :title="crumb.label"
-            class="block max-w-60 truncate text-eaf-ink-muted no-underline hover:text-eaf-ink hover:underline"
-            data-testid="breadcrumb-link"
-          >
-            {{ crumb.label }}
-          </RouterLink>
-        </li>
-        <li
-          v-else
-          class="min-w-0 truncate font-semibold text-eaf-ink"
-          :title="crumb.label"
+          {{ item.label }}
+        </RouterLink>
+        <span
+          v-else-if="item.current"
+          class="block truncate font-semibold text-eaf-ink"
+          :title="item.label as string"
           aria-current="page"
         >
-          {{ crumb.label }}
-        </li>
+          {{ item.label }}
+        </span>
+        <span v-else class="block text-eaf-ink-muted">{{ item.label }}</span>
       </template>
-    </ol>
-  </nav>
+    </Breadcrumb>
+  </div>
 </template>
