@@ -23,6 +23,10 @@ export interface VisitedPage {
   fullPath: string;
   /** Its path without the tab ("/workflow/7") */
   basePath: string;
+  /** What the page calls itself (useBreadcrumb) */
+  label?: string;
+  /** Its tab's title, for pages that give no label */
+  title?: string;
 }
 
 const PARAM = /:(\w+)(\([^)]*\))?([?*+])?/g;

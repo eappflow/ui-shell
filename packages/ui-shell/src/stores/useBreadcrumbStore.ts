@@ -28,10 +28,6 @@ export const useBreadcrumbStore = defineStore("eaf-breadcrumb", () => {
 
   /** By key, the most recently visited last */
   const visited = reactive(new Map<string, VisitedPage>());
-  /** What pages call themselves (useBreadcrumb) */
-  const labels = reactive(new Map<string, string>());
-  /** Their tab's titles, for pages that give no label */
-  const titles = reactive(new Map<string, string>());
   const current = ref<{ key: string; path: string; parent?: string }>();
 
   const menuEntries = computed(() =>
@@ -42,16 +38,18 @@ export const useBreadcrumbStore = defineStore("eaf-breadcrumb", () => {
 
   function visit(route: RouteLocationNormalized): void {
     const key = pageKey(route);
+    const existing = visited.get(key);
     visited.delete(key);
     visited.set(key, {
       key,
       fullPath: route.fullPath,
       basePath: basePathOf(route),
+      // Preserve label/title from the previous visit — they outlive navigation
+      label: existing?.label,
+      title: existing?.title,
     });
     for (const oldest of [...visited.keys()].slice(0, -MAX_VISITED)) {
       visited.delete(oldest);
-      labels.delete(oldest);
-      titles.delete(oldest);
     }
     current.value = {
       key,
@@ -99,7 +97,7 @@ export const useBreadcrumbStore = defineStore("eaf-breadcrumb", () => {
     ].map((page) => ({
       key: page.key,
       fullPath: page.fullPath,
-      label: labels.get(page.key) ?? titles.get(page.key),
+      label: page.label ?? page.title,
       isCurrent: page.key === key,
     }));
     return [...menu, ...pages.filter((page) => page.label)];
@@ -112,7 +110,8 @@ export const useBreadcrumbStore = defineStore("eaf-breadcrumb", () => {
 
   /** Names the page with this key, here and wherever it shows up above another page later. */
   function setLabel(key: string, label: string): void {
-    labels.set(key, label);
+    const page = visited.get(key);
+    if (page) page.label = label;
   }
 
   // A page that gives no label of its own is named by its tab's title, kept once the user leaves it.
@@ -121,7 +120,10 @@ export const useBreadcrumbStore = defineStore("eaf-breadcrumb", () => {
     () => {
       if (!location.value || location.value.isMenuPage) return;
       const title = layout.pageTitles.at(-1)?.();
-      if (title) titles.set(location.value.key, title);
+      if (title) {
+        const page = visited.get(location.value.key);
+        if (page) page.title = title;
+      }
     },
     { flush: "post" },
   );
@@ -132,8 +134,6 @@ export const useBreadcrumbStore = defineStore("eaf-breadcrumb", () => {
     (isAuthenticated) => {
       if (isAuthenticated) return;
       visited.clear();
-      labels.clear();
-      titles.clear();
       current.value = undefined;
     },
   );
