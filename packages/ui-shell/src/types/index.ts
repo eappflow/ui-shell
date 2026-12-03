@@ -15,6 +15,11 @@ declare module "vue-router" {
     public?: boolean;
     /** Required permissions to access the route (OR logic) */
     permissions?: Permission[];
+    /**
+     * The menu page the route belongs to in the header's breadcrumb, for a route whose path doesn't start
+     * with it. Left out, the menu item whose path the route's path starts with.
+     */
+    breadcrumbParent?: string;
   }
 }
 
