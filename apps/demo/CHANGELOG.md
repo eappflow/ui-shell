@@ -1,5 +1,13 @@
 # @eappflow/demo
 
+## 0.0.10
+
+### Patch Changes
+
+- Updated dependencies [1c99089]
+  - @eappflow/ui-shell@1.4.0
+  - @eappflow/diagnostics@5.0.0
+
 ## 0.0.9
 
 ### Patch Changes
