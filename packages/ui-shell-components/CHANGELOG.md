@@ -1,5 +1,12 @@
 # @eappflow/ui-shell-components
 
+## 0.2.3
+
+### Patch Changes
+
+- 2c23802: `useEafForm` tells whether the values changed: `isDirty` for the whole form, `$dirty` on each field - against what `resetForm()` put in last (at first, the initial values).
+- 2c23802: `EafFormItem` gives its label `for` and the slot's `id` a prefix unique to the item (`useId()`), so two forms with the same field on one page no longer share an id. `data-testid` stays the field's path.
+
 ## 0.2.2
 
 ### Patch Changes
