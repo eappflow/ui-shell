@@ -85,10 +85,16 @@ export function createScopedI18n(messages: Messages): () => ScopedI18nComposer {
    * ```
    */
   return function useScopedI18n(): ScopedI18nComposer {
-    const { locale, t, te, ...rest } = useI18n({
+    const composer = useI18n({
       messages: messages,
       inheritLocale: true,
     });
+    // With texts inline, a key the locale files don't hold is the expected case - warning about it
+    // meant two console warnings per call in dev, thousands per page. A key looked up with no
+    // inline text still warns: the global messages it falls back to report it missing.
+    composer.missingWarn = false;
+    composer.fallbackWarn = false;
+    const { locale, t, te, ...rest } = composer;
 
     const tWithFallbacks = (
       key: string,
