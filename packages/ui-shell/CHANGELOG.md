@@ -1,5 +1,14 @@
 # @eappflow/ui-shell
 
+## 1.4.1
+
+### Patch Changes
+
+- 4d6fcee: Don't warn about missing i18n keys for translations given inline texts.
+- Updated dependencies [2c23802]
+- Updated dependencies [2c23802]
+  - @eappflow/ui-shell-components@0.2.3
+
 ## 1.4.0
 
 ### Minor Changes
