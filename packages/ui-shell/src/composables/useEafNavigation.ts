@@ -1,10 +1,16 @@
 import { inject, type InjectionKey } from "vue";
 import { useEafNavigationStore } from "../stores/useEafNavigationStore";
-import type { EafMenuModule, EafMenuSource } from "../types";
+import type {
+  EafFilteredMenuModule,
+  EafMenuModule,
+  EafMenuSource,
+} from "../types";
 
 export interface EafNavigationContext {
   /** The menu, with the items its sources loaded for the signed-in user */
   menuModules: EafMenuModule[];
+  /** Menu modules filtered to those visible to the signed-in user */
+  visibleMenuModules: EafFilteredMenuModule[];
   /** Some menu source is loading its items */
   loadingMenuSources: boolean;
   moduleIds: string[];
@@ -32,6 +38,9 @@ export function useEafNavigation(): EafNavigationContext {
   return {
     get menuModules() {
       return store.menuModules;
+    },
+    get visibleMenuModules() {
+      return store.visibleMenuModules;
     },
     get loadingMenuSources() {
       return store.loadingMenuSources;

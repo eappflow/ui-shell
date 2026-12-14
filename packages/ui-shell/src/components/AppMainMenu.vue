@@ -4,8 +4,6 @@ import { RouterLink, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import Menu from "primevue/menu";
 import type { MenuItem } from "primevue/menuitem";
-import { useEafAuth } from "../composables/useEafAuth";
-import { filterVisibleMenuModules } from "../utils/permissions";
 import type { EafMenuItem } from "../types";
 import { useEafNavigation } from "../composables/useEafNavigation";
 import { APP_CONFIG_KEY } from "../services/interfaces";
@@ -16,7 +14,6 @@ import PinIcon from "./PinIcon.vue";
 import { menuLabel } from "../utils/menuLabel";
 
 const route = useRoute();
-const auth = useEafAuth();
 const navigation = useEafNavigation();
 const i18n = useI18n({ useScope: "global" });
 const { t: shellT } = useScopedI18n();
@@ -38,17 +35,13 @@ const emit = defineEmits<{
   "item-click": [item: EafMenuItem];
 }>();
 
-const visibleMenuModules = computed(() =>
-  filterVisibleMenuModules(navigation.menuModules, auth.userPermissions),
-);
-
 const menuModel = computed(() => {
-  const groups = visibleMenuModules.value.map((module) =>
+  const groups = navigation.visibleMenuModules.map((module) =>
     group(module.name, label(module), module.items),
   );
 
   // From the modules, not the groups: a folded group has no items in the model
-  const pinned = visibleMenuModules.value
+  const pinned = navigation.visibleMenuModules
     .flatMap((module) => module.items)
     .filter((item) => isPinned(item.path));
   // Never folded, so no key

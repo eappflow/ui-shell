@@ -1,7 +1,23 @@
 import type { Router } from "vue-router";
-import { watch } from "vue";
+import { until } from "@vueuse/core";
 import { useAuthStore } from "../stores/useAuthStore";
-import type { NavigationGuardOptions } from "../types";
+import { useEafNavigationStore } from "../stores/useEafNavigationStore";
+import type { EafFilteredMenuModule, NavigationGuardOptions } from "../types";
+
+function normalizePath(path: string): string {
+  return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
+}
+
+function firstVisibleMenuPath(
+  visibleMenuModules: EafFilteredMenuModule[],
+  currentPath: string,
+): string | undefined {
+  const normalizedCurrent = normalizePath(currentPath);
+  return visibleMenuModules
+    .flatMap((mod) => mod.items)
+    .find((item) => item.path && normalizePath(item.path) !== normalizedCurrent)
+    ?.path;
+}
 
 /**
  * Creates navigation guards for the application.
@@ -11,6 +27,8 @@ import type { NavigationGuardOptions } from "../types";
  * - Redirects unauthenticated users to login
  * - Prevents authenticated users from accessing login
  * - Handles permission-based route access
+ * - Redirects unmatched layout root (e.g. "/" with no index child route)
+ *   to the first visible sidebar menu item
  *
  * @param router - Vue Router instance
  * @param options - Optional configuration
@@ -23,6 +41,7 @@ export function createNavigationGuards(
     requireAuth = true,
     loginRoute = "/login",
     forbiddenRoute = "/no-access",
+    layoutName = "app-layout",
   } = options;
 
   router.beforeEach(async (to, _from, next) => {
@@ -35,19 +54,7 @@ export function createNavigationGuards(
     }
 
     // Wait for auth initialization to complete
-    if (authStore.isInitializing) {
-      await new Promise<void>((resolve) => {
-        const unwatch = watch(
-          () => authStore.isInitializing,
-          (isInitializing) => {
-            if (!isInitializing) {
-              unwatch();
-              resolve();
-            }
-          },
-        );
-      });
-    }
+    await until(() => authStore.isInitializing).toBe(false);
 
     // Check authentication
     if (requireAuth && !authStore.isAuthenticated) {
@@ -69,6 +76,28 @@ export function createNavigationGuards(
       );
       if (!hasAccess) {
         next(forbiddenRoute);
+        return;
+      }
+    }
+
+    // If landing on the layout route with no matching child route, redirect to
+    // the first visible item in the sidebar instead of rendering an empty view.
+    const isUnmatchedLayoutRoot =
+      to.matched.length === 1 &&
+      (to.matched[0].name === layoutName ||
+        (to.path === "/" && to.matched[0].children.length > 0));
+
+    if (isUnmatchedLayoutRoot) {
+      const navigationStore = useEafNavigationStore();
+      await until(() => navigationStore.loadingMenuSources).toBe(false);
+
+      const target = firstVisibleMenuPath(
+        navigationStore.visibleMenuModules,
+        to.path,
+      );
+
+      if (target) {
+        next({ path: target, replace: true });
         return;
       }
     }

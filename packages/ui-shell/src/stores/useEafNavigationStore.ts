@@ -1,7 +1,15 @@
 import { defineStore } from "pinia";
 import { computed, ref, shallowReactive, shallowRef, watch } from "vue";
-import type { EafMenuItem, EafMenuModule, EafMenuSource } from "../types";
-import { filterPermitted } from "../utils/permissions";
+import type {
+  EafFilteredMenuModule,
+  EafMenuItem,
+  EafMenuModule,
+  EafMenuSource,
+} from "../types";
+import {
+  filterPermitted,
+  filterVisibleMenuModules,
+} from "../utils/permissions";
 import { useAuthStore } from "./useAuthStore";
 
 export const useEafNavigationStore = defineStore("eaf-navigation", () => {
@@ -36,6 +44,11 @@ export const useEafNavigationStore = defineStore("eaf-navigation", () => {
   );
 
   const loadingMenuSources = computed(() => loadingSources.size > 0);
+
+  /** Menu modules filtered to items visible for the signed-in user */
+  const visibleMenuModules = computed<EafFilteredMenuModule[]>(() =>
+    filterVisibleMenuModules(menuModules.value, auth.userPermissions),
+  );
 
   /** IDs of all registered eAppFlow modules */
   const moduleIds = ref<string[]>([]);
@@ -106,6 +119,7 @@ export const useEafNavigationStore = defineStore("eaf-navigation", () => {
 
   return {
     menuModules,
+    visibleMenuModules,
     loadingMenuSources,
     moduleIds,
     modulePermissions,

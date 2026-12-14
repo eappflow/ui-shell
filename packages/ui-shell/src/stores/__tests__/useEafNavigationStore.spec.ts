@@ -182,4 +182,20 @@ describe("useEafNavigationStore menu sources", () => {
       }),
     ).rejects.toThrow("isn't in any module's menuSources");
   });
+
+  it("exposes visibleMenuModules filtered by the signed-in user's permissions", async () => {
+    const { navigation } = await setup({
+      group: "Dashboards",
+      load: async () => [
+        { name: "Allowed", path: "/allowed", permissions: ["Dashboard"] },
+        { name: "Secret", path: "/secret", permissions: ["Admin"] },
+      ],
+    });
+
+    expect(navigation.visibleMenuModules).toHaveLength(1);
+    expect(navigation.visibleMenuModules[0].items.map((i) => i.name)).toEqual([
+      "my-day",
+      "Allowed",
+    ]);
+  });
 });

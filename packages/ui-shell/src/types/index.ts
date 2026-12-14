@@ -206,6 +206,8 @@ export interface NavigationGuardOptions {
   requireAuth?: boolean;
   loginRoute?: string;
   forbiddenRoute?: string;
+  /** Route name of the layout route (default: "app-layout") */
+  layoutName?: string;
 }
 
 // ─── Messages / Toast ────────────────────────────────────────────────────────
