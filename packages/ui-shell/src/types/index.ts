@@ -240,12 +240,22 @@ export interface EafAreaConfig {
   logo?: EafLogo;
 }
 
+export interface EafMenuConfig {
+  /** Scrolls the sidebar so the active item sits in its middle each time the item changes. Off by default. */
+  scrollToActiveItem?: boolean;
+}
+
+export interface EafAuthorizedAreaConfig extends EafAreaConfig {
+  /** The sidebar's main menu */
+  menu?: EafMenuConfig;
+}
+
 export interface AppConfig {
   name: string;
   version: string;
   environment?: string;
   /** Settings for the authenticated area (sidebar, header) */
-  authorized?: EafAreaConfig;
+  authorized?: EafAuthorizedAreaConfig;
   /** Settings for public pages (login, password recovery) */
   unauthorized?: EafAreaConfig;
   /** Optional CSS class overrides for shell elements */
