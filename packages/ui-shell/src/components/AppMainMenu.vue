@@ -12,6 +12,8 @@ import { useLayoutStore } from "../stores/useLayoutStore";
 import { useScopedI18n } from "../composables/useScopedI18n";
 import PinIcon from "./PinIcon.vue";
 import { menuLabel } from "../utils/menuLabel";
+import { activeMenuPath } from "../utils/activeMenuPath";
+import { scrollToCenter } from "../utils/scrollToCenter";
 
 const route = useRoute();
 const navigation = useEafNavigation();
@@ -60,8 +62,7 @@ const menuModel = computed(() => {
 });
 
 // Folding is remembered by the module's group name, not the label, which changes
-// with the language. A folded group keeps its header and the active item, so the user still sees where
-// they are; on the rail it is the divider alone.
+// with the language. A folded group keeps its header and the active item, on the rail a divider.
 function group(key: string, groupLabel: string, items: EafMenuItem[]) {
   const collapsed = layout.collapsedMenuGroups.includes(key);
   return {
@@ -76,57 +77,23 @@ function isPinned(path: string): boolean {
   return preferences.pinnedPages.includes(path);
 }
 
-/** All visible menu-item paths, for finding the best match for the current route. */
 const menuPaths = computed(() =>
   navigation.visibleMenuModules.flatMap((m) => m.items.map((i) => i.path)),
 );
 
-/** The single menu item that best describes the current route. */
-const activeMenuPath = computed(() => {
-  const path = route.path;
-  if (menuPaths.value.includes(path)) return path;
-  const matches = menuPaths.value.filter((p) => path.startsWith(p + "/"));
-  return matches.sort((a, b) => b.length - a.length)[0];
-});
+const activePath = computed(() => activeMenuPath(route.path, menuPaths.value));
 
 function isActive(item: MenuItem): boolean {
-  return activeMenuPath.value === item.path;
+  return activePath.value === item.path;
 }
 
-function scrollParent(element: HTMLElement): HTMLElement | undefined {
-  for (
-    let parent = element.parentElement;
-    parent;
-    parent = parent.parentElement
-  ) {
-    if (/auto|scroll/.test(getComputedStyle(parent).overflowY)) return parent;
-  }
-}
-
-// The sidebar alone, not the page: scrollIntoView would move every scrolling ancestor.
-function centre(item: HTMLElement | null | undefined): void {
-  const container = item && scrollParent(item);
-  if (!item || !container) return;
-
-  const itemBox = item.getBoundingClientRect();
-  const containerBox = container.getBoundingClientRect();
-  const top =
-    container.scrollTop +
-    itemBox.top -
-    containerBox.top -
-    (containerBox.height - itemBox.height) / 2;
-  const reduceMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches;
-  container.scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" });
-}
-
-// When the active item changes, and for the one the app opens on: the move shows where the user went
 if (appConfig.authorized?.menu?.scrollToActiveItem) {
-  const centreActive = () =>
-    centre(nav.value?.querySelector<HTMLElement>('[aria-current="page"]'));
-  watch(activeMenuPath, centreActive, { flush: "post" });
-  onMounted(centreActive);
+  const scrollToActive = () =>
+    scrollToCenter(
+      nav.value?.querySelector<HTMLElement>('[aria-current="page"]'),
+    );
+  watch(activePath, scrollToActive, { flush: "post" });
+  onMounted(scrollToActive);
 }
 
 function label(entry: { name: string; nameKey?: string }): string {

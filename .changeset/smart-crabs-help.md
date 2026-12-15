@@ -2,4 +2,4 @@
 "@eappflow/ui-shell": minor
 ---
 
-Fix the sidebar to keep a record's list page highlighted when the user navigates to the record (`/area-managers/7` keeps `/area-managers` active), also in a folded group, which keeps showing its active item. An option (`authorized.menu.scrollToActiveItem`) scrolls the sidebar to put the active item in its middle when it changes, and when the app opens. Exports the new `EafMenuConfig` and `EafAuthorizedAreaConfig` types.
+Keep a record's list page active in the sidebar (`/area-managers/7` keeps `/area-managers` highlighted), also in a folded group. Add `authorized.menu.scrollToActiveItem` to scroll the sidebar to the active item. Export the `EafMenuConfig` and `EafAuthorizedAreaConfig` types.
