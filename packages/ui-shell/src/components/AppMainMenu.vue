@@ -82,22 +82,21 @@ function isPinned(path: string): boolean {
   return preferences.pinnedPages.includes(path);
 }
 
-/** All visible menu-item paths, for checking whether the current route is itself a menu page. */
+/** All visible menu-item paths, for finding the best match for the current route. */
 const menuPaths = computed(() =>
   navigation.visibleMenuModules.flatMap((m) => m.items.map((i) => i.path)),
 );
 
-// A record's page keeps its list's item active, e.g. /area-managers/7 keeps /area-managers.
-// A menu page uses exact match only, so /diagnostics/welcome doesn't also light up /diagnostics.
+/** The single menu item that best describes the current route. */
+const activeMenuPath = computed(() => {
+  const path = route.path;
+  if (menuPaths.value.includes(path)) return path;
+  const matches = menuPaths.value.filter((p) => path.startsWith(p + "/"));
+  return matches.sort((a, b) => b.length - a.length)[0];
+});
+
 function isActive(item: MenuItem): boolean {
-  if (route.path === item.path) return true;
-  if (!route.path.startsWith(item.path + "/")) return false;
-  // A menu page is active by exact match above; don't let a parent item claim it via prefix.
-  if (menuPaths.value.includes(route.path)) return false;
-  // If a more specific menu item also matches this route, it should be the active one.
-  return !menuPaths.value.some(
-    (p) => p !== item.path && route.path.startsWith(p + "/"),
-  );
+  return activeMenuPath.value === item.path;
 }
 
 function scrollParent(element: HTMLElement): HTMLElement | undefined {
