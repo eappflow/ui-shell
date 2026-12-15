@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import {
-  computed,
-  inject,
-  onBeforeUnmount,
-  onMounted,
-  useTemplateRef,
-  watch,
-} from "vue";
+import { computed, inject, onMounted, useTemplateRef, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import Menu from "primevue/menu";
@@ -67,14 +60,15 @@ const menuModel = computed(() => {
 });
 
 // Folding is remembered by the module's group name, not the label, which changes
-// with the language. A folded group keeps its header only, on the rail a divider.
+// with the language. A folded group keeps its header and the active item, so the user still sees where
+// they are; on the rail it is the divider alone.
 function group(key: string, groupLabel: string, items: EafMenuItem[]) {
   const collapsed = layout.collapsedMenuGroups.includes(key);
   return {
     groupKey: key,
     label: groupLabel,
     collapsed,
-    items: collapsed ? [] : items,
+    items: collapsed ? (props.compact ? [] : items.filter(isActive)) : items,
   };
 }
 
@@ -110,9 +104,7 @@ function scrollParent(element: HTMLElement): HTMLElement | undefined {
 }
 
 // The sidebar alone, not the page: scrollIntoView would move every scrolling ancestor.
-// Not in a folded group: its items aren't rendered, so there's nothing to scroll to.
-function scrollToActiveItem(): void {
-  const item = nav.value?.querySelector<HTMLElement>('[aria-current="page"]');
+function centre(item: HTMLElement | null | undefined): void {
   const container = item && scrollParent(item);
   if (!item || !container) return;
 
@@ -129,25 +121,12 @@ function scrollToActiveItem(): void {
   container.scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" });
 }
 
-// Once the new page has rendered: started alongside it, the animation stutters
-let pendingScroll: (() => void) | undefined;
-function scheduleScrollToActiveItem(): void {
-  pendingScroll?.();
-  if ("requestIdleCallback" in window) {
-    const id = requestIdleCallback(scrollToActiveItem, { timeout: 500 });
-    pendingScroll = () => cancelIdleCallback(id);
-  } else {
-    const id = setTimeout(scrollToActiveItem, 100);
-    pendingScroll = () => clearTimeout(id);
-  }
-}
-
+// When the active item changes, and for the one the app opens on: the move shows where the user went
 if (appConfig.authorized?.menu?.scrollToActiveItem) {
-  watch(() => route.path, scheduleScrollToActiveItem, {
-    flush: "post",
-  });
-  onMounted(scheduleScrollToActiveItem);
-  onBeforeUnmount(() => pendingScroll?.());
+  const centreActive = () =>
+    centre(nav.value?.querySelector<HTMLElement>('[aria-current="page"]'));
+  watch(activeMenuPath, centreActive, { flush: "post" });
+  onMounted(centreActive);
 }
 
 function label(entry: { name: string; nameKey?: string }): string {

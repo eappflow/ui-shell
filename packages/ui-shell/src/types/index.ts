@@ -241,7 +241,7 @@ export interface EafAreaConfig {
 }
 
 export interface EafMenuConfig {
-  /** Scrolls the sidebar so the active item sits in its middle each time the item changes. Off by default. */
+  /** Scrolls the sidebar to put the active item in its middle when it changes, and when the app opens. Off by default. */
   scrollToActiveItem?: boolean;
 }
 
