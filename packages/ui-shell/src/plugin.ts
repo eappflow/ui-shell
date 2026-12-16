@@ -58,7 +58,7 @@ import {
   useEafAiTool,
   type EafFormApiErrorParser,
 } from "@eappflow/ui-shell-components";
-import { filterPermitted, filterVisibleMenuModules } from "./utils/permissions";
+import { filterPermitted } from "./utils/permissions";
 import { navigateTool } from "./ai-tools/navigateTool";
 import { createNavigationGuards } from "./router/navigationGuards";
 import { createPublicRoutes } from "./router/publicRoutes";
@@ -204,10 +204,7 @@ export const EAppFlowUIShell = {
     let shellTools: EffectScope | undefined;
     watchEffect(() => {
       const permissions = useAuthStore(pinia).userPermissions;
-      const menu = filterVisibleMenuModules(
-        useEafNavigationStore(pinia).menuModules,
-        permissions,
-      );
+      const menu = useEafNavigationStore(pinia).visibleMenuModules;
       const tools = [
         ...(useLayoutStore(pinia).chatPageOpen
           ? []
