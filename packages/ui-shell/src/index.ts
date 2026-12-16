@@ -99,6 +99,8 @@ export type {
   EafThemeConfig,
   AppConfig,
   EafAreaConfig,
+  EafAuthorizedAreaConfig,
+  EafMenuConfig,
   EafLogo,
   EafClasses,
   EafModule,

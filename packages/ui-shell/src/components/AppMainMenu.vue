@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject } from "vue";
+import { computed, inject, onMounted, useTemplateRef, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import Menu from "primevue/menu";
@@ -12,6 +12,8 @@ import { useLayoutStore } from "../stores/useLayoutStore";
 import { useScopedI18n } from "../composables/useScopedI18n";
 import PinIcon from "./PinIcon.vue";
 import { menuLabel } from "../utils/menuLabel";
+import { activeMenuPath } from "../utils/activeMenuPath";
+import { scrollToCenter } from "../utils/scrollToCenter";
 
 const route = useRoute();
 const navigation = useEafNavigation();
@@ -23,6 +25,7 @@ const appConfig = inject(APP_CONFIG_KEY, { name: "App", version: "0.0.0" });
 const hostClasses = appConfig.classes?.layout?.authorized?.menu;
 const preferences = useUserPreferencesStore();
 const layout = useLayoutStore();
+const nav = useTemplateRef<HTMLElement>("nav");
 
 const props = defineProps<{
   compact?: boolean;
@@ -59,14 +62,14 @@ const menuModel = computed(() => {
 });
 
 // Folding is remembered by the module's group name, not the label, which changes
-// with the language. A folded group keeps its header only, on the rail a divider.
+// with the language. A folded group keeps its header (on the rail a divider) and the active item.
 function group(key: string, groupLabel: string, items: EafMenuItem[]) {
   const collapsed = layout.collapsedMenuGroups.includes(key);
   return {
     groupKey: key,
     label: groupLabel,
     collapsed,
-    items: collapsed ? [] : items,
+    items: collapsed ? items.filter(isActive) : items,
   };
 }
 
@@ -74,8 +77,23 @@ function isPinned(path: string): boolean {
   return preferences.pinnedPages.includes(path);
 }
 
+const menuPaths = computed(() =>
+  navigation.visibleMenuModules.flatMap((m) => m.items.map((i) => i.path)),
+);
+
+const activePath = computed(() => activeMenuPath(route.path, menuPaths.value));
+
 function isActive(item: MenuItem): boolean {
-  return route.path === item.path;
+  return activePath.value === item.path;
+}
+
+if (appConfig.authorized?.menu?.scrollToActiveItem) {
+  const scrollToActive = () =>
+    scrollToCenter(
+      nav.value?.querySelector<HTMLElement>('[aria-current="page"]'),
+    );
+  watch(activePath, scrollToActive, { flush: "post" });
+  onMounted(scrollToActive);
 }
 
 function label(entry: { name: string; nameKey?: string }): string {
@@ -90,7 +108,7 @@ function asEafMenuItem(item: MenuItem): EafMenuItem {
 </script>
 
 <template>
-  <nav aria-label="Main" :data-compact="compact ? 'true' : 'false'">
+  <nav ref="nav" aria-label="Main" :data-compact="compact ? 'true' : 'false'">
     <Menu
       :model="menuModel"
       class="w-full min-w-0! border-none! bg-transparent!"
@@ -141,6 +159,7 @@ function asEafMenuItem(item: MenuItem): EafMenuItem {
           <RouterLink
             :to="item.path"
             v-bind="itemProps.action"
+            :aria-current="isActive(item) ? 'page' : undefined"
             class="flex items-center w-full min-w-0! text-[0.8125rem] font-medium"
             :class="[
               // The rail is narrower than the icon: centring keeps it on the rail's axis
