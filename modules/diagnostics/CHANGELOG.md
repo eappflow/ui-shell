@@ -1,5 +1,13 @@
 # @eappflow/diagnostics
 
+## 6.0.0
+
+### Patch Changes
+
+- Updated dependencies [0d93569]
+- Updated dependencies [c2cd179]
+  - @eappflow/ui-shell@1.5.0
+
 ## 5.0.1
 
 ### Patch Changes

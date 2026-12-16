@@ -1,5 +1,15 @@
 # @eappflow/ui-shell
 
+## 1.5.0
+
+### Minor Changes
+
+- c2cd179: Keep a record's list page active in the sidebar (`/area-managers/7` keeps `/area-managers` highlighted), also in a folded group. Add `authorized.menu.scrollToActiveItem` to scroll the sidebar to the active item. Export the `EafMenuConfig` and `EafAuthorizedAreaConfig` types.
+
+### Patch Changes
+
+- 0d93569: Redirect unmatched layout root (e.g. `/` with no index child route) to the first visible sidebar menu item, waiting for async `menuSources` if still loading. Expose `visibleMenuModules` from `useEafNavigation`.
+
 ## 1.4.1
 
 ### Patch Changes
