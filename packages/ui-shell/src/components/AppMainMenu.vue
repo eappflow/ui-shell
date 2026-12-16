@@ -62,14 +62,14 @@ const menuModel = computed(() => {
 });
 
 // Folding is remembered by the module's group name, not the label, which changes
-// with the language. A folded group keeps its header and the active item, on the rail a divider.
+// with the language. A folded group keeps its header (on the rail a divider) and the active item.
 function group(key: string, groupLabel: string, items: EafMenuItem[]) {
   const collapsed = layout.collapsedMenuGroups.includes(key);
   return {
     groupKey: key,
     label: groupLabel,
     collapsed,
-    items: collapsed ? (props.compact ? [] : items.filter(isActive)) : items,
+    items: collapsed ? items.filter(isActive) : items,
   };
 }
 

@@ -58,7 +58,7 @@ test("keeps the collapsed sidebar after a reload", async ({ page }) => {
   await expect(sidebar).toHaveAttribute("data-collapsed", "true");
 });
 
-test("shows each folded group as a divider on the icon rail", async ({
+test("shows each folded group as a divider with only the active page on the icon rail", async ({
   page,
 }) => {
   await login(page);
@@ -68,13 +68,16 @@ test("shows each folded group as a divider on the icon rail", async ({
   await expect(groups.first()).toBeVisible();
   const count = await groups.count();
   for (let i = 0; i < count; i++) await groups.nth(i).click();
-  await expect(sidebar.locator("nav a")).toHaveCount(0);
+  const active = sidebar.locator('nav a[aria-current="page"]');
+  await expect(sidebar.locator("nav a")).toHaveCount(1);
+  await expect(active).toBeVisible();
 
   await page.getByTestId("toggle-sidebar-button").click();
   await expect(sidebar).toHaveAttribute("data-collapsed", "true");
   // The rail shows only once the panel has shrunk
   await expect(sidebar.locator("nav")).toHaveAttribute("data-compact", "true");
-  // One divider per group, none of their pages
+  // One divider per group, and of their pages only the active one
   await expect(sidebar.locator(".p-menu-submenu-label")).toHaveCount(count);
-  await expect(sidebar.locator("nav a")).toHaveCount(0);
+  await expect(sidebar.locator("nav a")).toHaveCount(1);
+  await expect(active).toBeVisible();
 });

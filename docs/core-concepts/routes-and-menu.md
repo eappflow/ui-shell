@@ -57,8 +57,8 @@ menuModules: [
 - Groups with the same `name` become one group, even from different modules.
   The groups come in the order of the modules.
 - Users fold a group with a click on its name. The shell remembers it per
-  browser. A folded group keeps its active item in view. In the compact sidebar
-  a folded group is a single divider.
+  browser. A folded group keeps its active item in view, also in the compact
+  sidebar.
 - A page under a menu item's path (`/orders/7` under `/orders`) keeps that
   item active. With several matches the longest path wins.
 - To scroll the sidebar to the active item when it changes, and when the app
