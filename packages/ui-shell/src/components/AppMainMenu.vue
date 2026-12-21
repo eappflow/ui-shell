@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, useTemplateRef, watch } from "vue";
-import { RouterLink, useRoute } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import Menu from "primevue/menu";
 import type { MenuItem } from "primevue/menuitem";
@@ -16,6 +16,7 @@ import { activeMenuPath } from "../utils/activeMenuPath";
 import { scrollToCenter } from "../utils/scrollToCenter";
 
 const route = useRoute();
+const router = useRouter();
 const navigation = useEafNavigation();
 const i18n = useI18n({ useScope: "global" });
 const { t: shellT } = useScopedI18n();
@@ -29,6 +30,7 @@ const nav = useTemplateRef<HTMLElement>("nav");
 
 const props = defineProps<{
   compact?: boolean;
+  search?: string;
 }>();
 
 // Not while loading: a pin then would show the user's pins as not there
@@ -38,7 +40,29 @@ const emit = defineEmits<{
   "item-click": [item: EafMenuItem];
 }>();
 
+const normalizedSearch = computed(() =>
+  props.compact ? "" : (props.search ?? "").trim().toLowerCase(),
+);
+
 const menuModel = computed(() => {
+  const query = normalizedSearch.value;
+
+  if (query) {
+    // Search across all items — including folded groups — and keep matches expanded.
+    // Pinned items are hidden while searching so results aren't duplicated or unrelated.
+    return navigation.visibleMenuModules
+      .map((module) => ({
+        groupKey: module.name,
+        label: label(module),
+        collapsed: false,
+        searching: true,
+        items: module.items.filter((item) =>
+          label(item).toLowerCase().includes(query),
+        ),
+      }))
+      .filter((module) => module.items.length > 0);
+  }
+
   const groups = navigation.visibleMenuModules.map((module) =>
     group(module.name, label(module), module.items),
   );
@@ -60,6 +84,18 @@ const menuModel = computed(() => {
       ]
     : groups;
 });
+
+function openFirstMatch(): boolean {
+  if (!normalizedSearch.value) return false;
+  const firstItem = menuModel.value[0]?.items?.[0];
+  if (!firstItem) return false;
+  const item = asEafMenuItem(firstItem);
+  router.push(item.path);
+  emit("item-click", item);
+  return true;
+}
+
+defineExpose({ openFirstMatch });
 
 // Folding is remembered by the module's group name, not the label, which changes
 // with the language. A folded group keeps its header (on the rail a divider) and the active item.
@@ -109,7 +145,15 @@ function asEafMenuItem(item: MenuItem): EafMenuItem {
 
 <template>
   <nav ref="nav" aria-label="Main" :data-compact="compact ? 'true' : 'false'">
+    <p
+      v-if="normalizedSearch && menuModel.length === 0"
+      data-testid="menu-search-empty"
+      class="px-3 py-4 text-center text-xs text-muted-color"
+    >
+      {{ shellT("menu_no_results", "No matching items", "Brak wyników") }}
+    </p>
     <Menu
+      v-else
       :model="menuModel"
       class="w-full min-w-0! border-none! bg-transparent!"
       :class="hostClasses?.root"
@@ -125,6 +169,14 @@ function asEafMenuItem(item: MenuItem): EafMenuItem {
           <!-- As wide as the item icons below, on the same axis -->
           <span class="h-px w-5 shrink-0 bg-eaf-card-border" />
           <span class="sr-only">{{ item.label }}</span>
+        </span>
+        <!-- While searching, groups stay expanded without altering saved folded state -->
+        <span
+          v-else-if="item.searching"
+          class="flex h-4 items-center text-[0.65625rem] uppercase tracking-[0.7px] whitespace-nowrap"
+          :class="hostClasses?.['group-label']"
+        >
+          {{ item.label }}
         </span>
         <!-- The whole header folds and unfolds the group -->
         <button

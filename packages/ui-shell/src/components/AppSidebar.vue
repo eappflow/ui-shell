@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, ref, watch } from "vue";
+import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import Button from "primevue/button";
 import { APP_CONFIG_KEY } from "../services/interfaces";
 
@@ -8,6 +8,8 @@ const appConfig = inject(APP_CONFIG_KEY, { name: "App", version: "0.0.0" });
 const props = defineProps<{
   /** When true the sidebar shrinks to an icon-only rail instead of hiding. */
   collapsed?: boolean;
+  /** Keeps the collapsed rail peeked open (e.g. while typing in menu search). */
+  keepOpen?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -15,10 +17,14 @@ const emit = defineEmits<{
 }>();
 
 const hovered = ref(false);
-/** Collapsed and hovered: the rail widens over the page, the layout keeps the rail's width. */
-const peek = computed(() => props.collapsed && hovered.value);
+/** Collapsed and hovered (or held open): the rail widens over the page, the layout keeps the rail's width. */
+const peek = computed(
+  () => props.collapsed && (hovered.value || !!props.keepOpen),
+);
 /** The panel's width: full unless it's the bare rail. */
-const wide = computed(() => !props.collapsed || hovered.value);
+const wide = computed(
+  () => !props.collapsed || hovered.value || !!props.keepOpen,
+);
 /** What the slots should render: the icon-only rail. Only once the panel has shrunk (duration-200), so the labels don't vanish mid-animation. */
 const compact = ref(!wide.value);
 let compactTimer: ReturnType<typeof setTimeout> | undefined;
@@ -27,6 +33,8 @@ watch(wide, (isWide) => {
   if (isWide) compact.value = false;
   else compactTimer = setTimeout(() => (compact.value = true), 200);
 });
+
+onBeforeUnmount(() => clearTimeout(compactTimer));
 
 // The pointer is still on the button: without the reset, collapsing would leave the rail peeking.
 function toggle(): void {

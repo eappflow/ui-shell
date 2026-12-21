@@ -3,6 +3,7 @@ import { useLayoutStore } from "../stores/useLayoutStore";
 import type { ThemeColorName } from "../types";
 
 export interface LayoutContext {
+  menuSearch: string;
   sidebarCollapsed: boolean;
   darkMode: boolean;
   primaryColor: ThemeColorName;
@@ -26,6 +27,12 @@ export function useEafLayout(): LayoutContext {
   }
 
   return {
+    get menuSearch() {
+      return store.menuSearch;
+    },
+    set menuSearch(query: string) {
+      store.setMenuSearch(query);
+    },
     get sidebarCollapsed() {
       return store.sidebarCollapsed;
     },
