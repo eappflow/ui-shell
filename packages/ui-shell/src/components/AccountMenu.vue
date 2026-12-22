@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
+import { computed, inject, toValue, useTemplateRef } from "vue";
 import { useRouter } from "vue-router";
 import Button from "primevue/button";
 import Popover from "primevue/popover";
@@ -8,6 +8,7 @@ import ThemeColorPicker from "./ui/ThemeColorPicker.vue";
 import LanguageSelect from "./ui/LanguageSelect.vue";
 import { useEafAuth } from "../composables/useEafAuth";
 import { useScopedI18n } from "../composables/useScopedI18n";
+import { APP_CONFIG_KEY } from "../services/interfaces";
 
 const emit = defineEmits<{
   logout: [];
@@ -16,6 +17,10 @@ const emit = defineEmits<{
 const router = useRouter();
 const auth = useEafAuth();
 const { t } = useScopedI18n();
+
+const appConfig = inject(APP_CONFIG_KEY, undefined);
+const apiVersion = computed(() => toValue(appConfig?.apiVersion));
+const appVersion = computed(() => toValue(appConfig?.version));
 
 const panel = useTemplateRef<InstanceType<typeof Popover>>("panel");
 </script>
@@ -73,6 +78,25 @@ const panel = useTemplateRef<InstanceType<typeof Popover>>("panel");
         <span class="pi pi-sign-out" />
         <span>{{ t("logout", "Logout", "Wyloguj") }}</span>
       </button>
+
+      <template v-if="appConfig">
+        <hr class="my-1 border-surface-200 dark:border-surface-700" />
+
+        <dl
+          class="m-0 grid grid-cols-[1fr_auto] gap-y-1 px-3 py-1 text-xs text-eaf-ink-muted"
+        >
+          <dt>{{ t("app_version", "App version", "Wersja aplikacji") }}</dt>
+          <dd class="m-0" data-testid="app-version">
+            {{ appVersion }}
+          </dd>
+          <template v-if="apiVersion">
+            <dt>{{ t("api_version", "API version", "Wersja API") }}</dt>
+            <dd class="m-0" data-testid="api-version">
+              {{ apiVersion }}
+            </dd>
+          </template>
+        </dl>
+      </template>
     </div>
   </Popover>
 </template>

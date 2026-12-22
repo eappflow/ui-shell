@@ -8,6 +8,7 @@ import DemoLogoFull from "../components/DemoLogoFull.vue";
 export const DEMO_CONFIG: AppConfig = {
   name: "DemoFlow",
   version: "1.0.0",
+  apiVersion: "1.0.0",
   environment: "development",
   authorized: {
     logo: DemoLogoMark,

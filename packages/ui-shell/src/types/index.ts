@@ -1,5 +1,5 @@
 import type { RouteRecordRaw } from "vue-router";
-import type { App } from "vue";
+import type { App, MaybeRefOrGetter } from "vue";
 import type { EafClasses } from "./eaf-classes";
 import type { EafLogo } from "./eaf-logo";
 import type { EafAiTool } from "@eappflow/ui-shell-components";
@@ -252,7 +252,10 @@ export interface EafAuthorizedAreaConfig extends EafAreaConfig {
 
 export interface AppConfig {
   name: string;
+  /** Shown at the bottom of the account menu */
   version: string;
+  /** Shown under `version`, hidden while undefined. A ref or getter when it is known only after an API response */
+  apiVersion?: MaybeRefOrGetter<string | undefined>;
   environment?: string;
   /** Settings for the authenticated area (sidebar, header) */
   authorized?: EafAuthorizedAreaConfig;
