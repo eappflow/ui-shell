@@ -23,8 +23,9 @@ export interface ScopedT {
   /**
    * Translate with per-locale inline fallback strings.
    *
-   * The fallback is returned when the key is absent from the locale file,
+   * The fallback is returned when the key is absent from the locale files,
    * so translations can live directly in the component without a JSON entry.
+   * A key defined in the host's `i18nConfig.messages` wins over the fallback.
    *
    * @param key        Message key (dot-notation)
    * @param enFallback English fallback string, or interpolation params object

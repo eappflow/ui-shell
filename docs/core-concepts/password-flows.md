@@ -89,6 +89,6 @@ shows in the form's summary.
 
 ## Texts
 
-All the texts are the `eaf.auth.*` keys of the shell's locale files (English
-and Polish) and can be replaced by the host, see
+All the texts are written inline in the views, in English and Polish, under an
+`eaf.auth.*` key; a host replaces any of them with that key, see
 [Changing the shell's texts](./translations.md#changing-the-shell-s-texts).

@@ -1,64 +1,108 @@
-import { describe, expect, it } from "vitest";
-import type { Composer } from "vue-i18n";
-import en from "../../locales/en.json";
-import pl from "../../locales/pl.json";
-import { createEafI18n } from "../../composables/createEafI18n";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { flushPromises, type VueWrapper } from "@vue/test-utils";
+import LoginView from "../LoginView.vue";
+import RestorePasswordView from "../RestorePasswordView.vue";
+import ChangePasswordView from "../ChangePasswordView.vue";
+import { fillField, mountAuthView } from "./mountAuthView";
 
-// The text of every source file of the shell but the tests
-const sources = import.meta.glob("../../**/*.{vue,ts}", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-}) as Record<string, string>;
+// The shell's auth texts are inline `t(key, en, pl)` calls; a host overrides one by defining its key
 
-/** "eaf.auth.a.b" paths of every string in `value` */
-function leafPaths(value: unknown, prefix = ""): string[] {
-  if (typeof value === "string") return [prefix];
-  return Object.entries(value as object).flatMap(([key, child]) =>
-    leafPaths(child, prefix ? `${prefix}.${key}` : key),
-  );
+let wrapper: VueWrapper | undefined;
+beforeEach(() => localStorage.clear());
+afterEach(() => {
+  wrapper?.unmount();
+  vi.restoreAllMocks();
+});
+
+async function open(
+  view: Parameters<typeof mountAuthView>[0],
+  options: Parameters<typeof mountAuthView>[1] = {},
+) {
+  const mounted = await mountAuthView(view, options);
+  wrapper = mounted.wrapper;
+  return mounted;
 }
 
 describe("the shell's auth texts", () => {
-  const enKeys = leafPaths(en.eaf, "eaf");
+  it("are English in the English locale", async () => {
+    const { wrapper: w } = await open(LoginView);
 
-  it("have the same keys in English and Polish", () => {
-    expect(leafPaths(pl.eaf, "eaf").sort()).toEqual([...enKeys].sort());
+    expect(w.text()).toContain("Recover password");
   });
 
-  it("are all used by the shell, and every used key has a text", () => {
-    const used = new Set(
-      Object.entries(sources)
-        .filter(([file]) => !file.includes("__tests__"))
-        .flatMap(([, text]) =>
-          [...text.matchAll(/["'`](eaf\.auth\.[\w.]+)["'`]/g)].map(
-            (match) => match[1],
-          ),
-        ),
+  it("are Polish in the Polish locale", async () => {
+    const { wrapper: w } = await open(LoginView, { locale: "pl" });
+
+    expect(w.text()).toContain("Odzyskaj hasło");
+  });
+
+  it("follow a language switch, validation messages too", async () => {
+    const { wrapper: w, i18n } = await open(RestorePasswordView);
+    await fillField(w, "email", "nope");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(w.find('[data-testid="email-error"]').text()).toBe(
+      "Enter a valid email address.",
     );
 
-    const unused = enKeys.filter((key) => !used.has(key));
-    const missing = [...used].filter((key) => !enKeys.includes(key));
+    (i18n.global as unknown as { locale: { value: string } }).locale.value =
+      "pl";
+    await fillField(w, "email", "nope!");
+    await w.find("form").trigger("submit");
+    await flushPromises();
 
-    expect(unused).toEqual([]);
-    expect(missing).toEqual([]);
+    expect(w.text()).toContain("Resetuj hasło");
+    expect(w.find('[data-testid="email-error"]').text()).toBe(
+      "Podaj poprawny adres e-mail.",
+    );
   });
 
-  it("can be overridden key by key from the host's i18n messages", () => {
-    const { i18n } = createEafI18n([], {
-      defaultLanguage: "en",
-      supportedLanguages: [{ localeCode: "en", displayName: "English" }],
+  it("fill in {min} in both languages", async () => {
+    const en = await open(ChangePasswordView);
+    expect(en.wrapper.text()).toContain("Use at least 6 characters");
+    en.wrapper.unmount();
+
+    const pl = await open(ChangePasswordView, { locale: "pl" });
+    expect(pl.wrapper.text()).toContain("Użyj co najmniej 6 znaków");
+  });
+
+  it("can be overridden key by key from the host's i18n messages", async () => {
+    const { wrapper: w } = await open(LoginView, {
       messages: {
         en: {
           eaf: { auth: { login: { forgotPassword: "Forgot password?" } } },
         },
       },
     });
-    const { t, locale } = i18n.global as unknown as Composer;
-    locale.value = "en";
 
-    expect(t("eaf.auth.login.forgotPassword")).toBe("Forgot password?");
-    // The rest of the namespace stays the shell's
-    expect(t("eaf.auth.restorePassword.title")).toBe("Reset Password");
+    expect(w.text()).toContain("Forgot password?");
+    expect(w.text()).not.toContain("Recover password");
+  });
+
+  it("override the Polish text only for the locale the host gave", async () => {
+    const messages = {
+      pl: {
+        eaf: { auth: { login: { forgotPassword: "Nie pamiętam hasła" } } },
+      },
+    };
+
+    const pl = await open(LoginView, { locale: "pl", messages });
+    expect(pl.wrapper.text()).toContain("Nie pamiętam hasła");
+    pl.wrapper.unmount();
+
+    const en = await open(LoginView, { messages });
+    expect(en.wrapper.text()).toContain("Recover password");
+  });
+
+  it("do not warn about a missing key", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    await open(RestorePasswordView);
+    await open(RestorePasswordView, { locale: "pl" });
+
+    const warned = warn.mock.calls.filter((call) =>
+      String(call[0]).includes("eaf.auth"),
+    );
+    expect(warned).toEqual([]);
   });
 });

@@ -97,6 +97,8 @@ export async function mountAuthView(
   await router.push(url);
   await router.isReady();
 
+  // The language the previous mount switched to is remembered, so a test starts from its own
+  localStorage.setItem("locale", locale);
   const { i18n } = createEafI18n([], {
     defaultLanguage: "en",
     supportedLanguages: [

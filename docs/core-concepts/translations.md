@@ -39,9 +39,9 @@ another language, translate them in that language's `messages`.
 ## Changing the shell's texts
 
 The password pages (login's "recover password" link, restore, recover and
-change password) read their texts from the `eaf.auth.*` keys of the shell's
-locale files. Give a key in your `i18nConfig.messages` to replace its text; the
-others stay the shell's:
+change password) have their English and Polish texts inline in the views, each
+under an `eaf.auth.*` key. Give a key in your `i18nConfig.messages` to replace
+its text (in the language you give it for); the others stay the shell's:
 
 ```json
 // src/locales/en.json
@@ -65,8 +65,8 @@ others stay the shell's:
 | `eaf.auth.validation.*`                               | The messages of the password and e-mail checks                            |
 
 Texts with `{min}`, `{username}` or `{date}` get those values; keep the
-placeholders in your version. The full list is in the shell's
-`packages/ui-shell/src/locales/en.json`.
+placeholders in your version. The keys are the `t("eaf.auth.…", …)` calls in
+the shell's `packages/ui-shell/src/views`.
 
 ## A module's texts
 

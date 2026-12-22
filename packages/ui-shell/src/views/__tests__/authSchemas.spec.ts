@@ -3,10 +3,15 @@ import {
   createChangePasswordSchema,
   createRecoverPasswordSchema,
 } from "../authSchemas";
+import type { ScopedT } from "../../composables/createScopedI18n";
 
 // Echoes the key and params, so the test needs no i18n instance
-const t = (key: string, params?: Record<string, unknown>) =>
-  params ? `${key} ${JSON.stringify(params)}` : key;
+const t = ((
+  key: string,
+  _en?: unknown,
+  _pl?: unknown,
+  params?: Record<string, unknown>,
+) => (params ? `${key} ${JSON.stringify(params)}` : key)) as ScopedT;
 
 const messages = (result: { error?: { issues: { message: string }[] } }) =>
   result.error?.issues.map((issue) => issue.message) ?? [];
