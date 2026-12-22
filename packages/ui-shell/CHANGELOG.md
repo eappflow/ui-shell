@@ -1,5 +1,15 @@
 # @eappflow/ui-shell
 
+## 1.6.0
+
+### Minor Changes
+
+- f76fa42: Show the app version (`appConfig.version`) at the bottom of the account menu, and the API version under it when the new `appConfig.apiVersion` is set. It takes a plain string, a ref or a getter, for apps that learn it from an API response.
+
+### Patch Changes
+
+- b33ec72: Add sidebar menu search with `Ctrl+K` / `⌘K` shortcut, `Escape` / `Enter` keyboard handling, mobile drawer search, and filtering across folded menu groups.
+
 ## 1.5.0
 
 ### Minor Changes
