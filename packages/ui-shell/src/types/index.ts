@@ -80,6 +80,38 @@ export interface ChangePasswordRequest {
   newPassword: string;
 }
 
+/** What a reset or invitation link's token is worth right now */
+export type PasswordResetTokenState = "valid" | "invalid" | "expired" | "used";
+
+/**
+ * The answer of the optional `AuthService.validatePasswordResetToken` - lets the
+ * recover-password page tell about a dead link before the user types a password.
+ */
+export interface PasswordResetTokenStatus {
+  state: PasswordResetTokenState;
+  /** `"invitation"` switches the page to "Set your password" wording, `"reset"` (or omitted) keeps "Reset your password" */
+  purpose?: "invitation" | "reset";
+  /** The account the link is for, shown on the page when present */
+  username?: string;
+  /** ISO 8601, shows "This link is valid until ..." when present */
+  expiresAt?: string;
+}
+
+/** Password pages options a host application can configure via {@link AppConfig.auth}. */
+export interface EafAuthConfig {
+  password?: {
+    /** Shortest password the change/recover forms accept, checked on the client. Default 6. */
+    minLength?: number;
+  };
+  passwordReset?: {
+    /**
+     * After the password is set, go to the login page, which shows a success
+     * notice, instead of showing a success panel on the recover page. Default false.
+     */
+    redirectToLoginOnSuccess?: boolean;
+  };
+}
+
 // ─── Theme ───────────────────────────────────────────────────────────────────
 
 export interface ThemeSettings {
@@ -265,6 +297,8 @@ export interface AppConfig {
   classes?: EafClasses;
   /** Primary colors selectable in the theme picker */
   theme?: EafThemeConfig;
+  /** Options of the password pages (minimum length, redirect after a reset) */
+  auth?: EafAuthConfig;
 }
 
 export type { EafLogo } from "./eaf-logo";

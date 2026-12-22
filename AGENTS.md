@@ -62,6 +62,7 @@ Services follow the Dependency Inversion Principle:
 5. Logout passes the refresh token to `authService.logout()` (so the backend can end the session), then clears tokens and user state
 6. `isAuthenticated` is derived from the hydrated user alone — a token is a transport detail, not auth state
 7. Route-level permissions checked via `meta.permissions` in navigation guards (OR logic — any matching permission grants access)
+8. Password pages (`LoginView`'s forgot link, `RestorePasswordView`, `RecoverPasswordView`, `ChangePasswordView`) call `authService.requestPasswordReset` / `confirmPasswordReset` / `changePassword` through the store; the optional `authService.validatePasswordResetToken?` lets the recover page show invalid/expired/used links and invitation wording up front (absent or failing = just the form). Options live in `appConfig.auth` (`password.minLength`, default 6; `passwordReset.redirectToLoginOnSuccess`, default false, notice on `LoginView` via router history state). The token comes from `#token=` (stripped) or the path. Texts are inline `t("eaf.auth.…", "English", "Polski")` calls (no locale JSON entries, the zod messages are functions so they follow a language switch); the `eaf.auth.*` key stays so a host overrides any text through `i18nConfig.messages`. See `docs/core-concepts/password-flows.md`.
 
 ### Layout & Routing
 

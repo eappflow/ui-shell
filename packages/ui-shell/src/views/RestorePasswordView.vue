@@ -47,7 +47,9 @@ function goToLogin() {
   <Card :class="[uiCard?.root]">
     <template #title>
       <h1 :class="[uiCard?.title]">
-        {{ t("reset_password", "Reset Password", "Resetuj hasło") }}
+        {{
+          t("eaf.auth.restorePassword.title", "Reset Password", "Resetuj hasło")
+        }}
       </h1>
     </template>
 
@@ -61,7 +63,7 @@ function goToLogin() {
 
         <EafFormItem
           :field="$f.fields.email"
-          :label="t('email', 'Email', 'Email')"
+          :label="t('eaf.auth.restorePassword.email', 'Email', 'Email')"
           :label-class="uiLabel"
         >
           <IconField :class="[uiInput]">
@@ -70,7 +72,11 @@ function goToLogin() {
               v-model="$f.data.email"
               type="email"
               :placeholder="
-                t('enter_email', 'Enter your email', 'Wprowadź swój email')
+                t(
+                  'eaf.auth.restorePassword.emailPlaceholder',
+                  'Enter your email',
+                  'Wprowadź swój email',
+                )
               "
               :disabled="$f.loading.value"
               class="w-full"
@@ -82,7 +88,11 @@ function goToLogin() {
         <Button
           type="submit"
           :label="
-            t('send_reset_link', 'Send Reset Link', 'Wyślij link resetujący')
+            t(
+              'eaf.auth.restorePassword.submit',
+              'Send Reset Link',
+              'Wyślij link resetujący',
+            )
           "
           :loading="$f.loading.value"
           :class="['w-full', uiButton]"
@@ -91,7 +101,13 @@ function goToLogin() {
 
         <div class="text-center">
           <Button
-            :label="t('back_to_login', 'Back to Login', 'Wróć do logowania')"
+            :label="
+              t(
+                'eaf.auth.restorePassword.backToLogin',
+                'Back to Login',
+                'Powrót do logowania',
+              )
+            "
             link
             :disabled="$f.loading.value"
             @click="goToLogin"
@@ -103,23 +119,20 @@ function goToLogin() {
         <Message severity="success" :closable="false">
           {{
             t(
-              "reset_instructions_sent",
-              "Password reset instructions have been sent to your email address.",
-              "Instrukcje resetowania hasła zostały wysłane na Twój adres email.",
+              "eaf.auth.restorePassword.sent",
+              "If an account with this email exists, we have sent a link to set a new password. Check your inbox.",
+              "Jeśli konto z tym adresem e-mail istnieje, wysłaliśmy link do ustawienia nowego hasła. Sprawdź skrzynkę.",
             )
           }}
         </Message>
-        <p class="text-sm text-surface-600">
-          {{
-            t(
-              "reset_link_validity",
-              "If the email exists, a password reset link has been sent. The link will expire in 2 days.",
-              "Jeśli adres e-mail istnieje, wysłano link do resetowania hasła. Link wygaśnie za 2 dni.",
-            )
-          }}
-        </p>
         <Button
-          :label="t('back_to_login', 'Back to login', 'Powrót do logowania')"
+          :label="
+            t(
+              'eaf.auth.restorePassword.backToLogin',
+              'Back to Login',
+              'Powrót do logowania',
+            )
+          "
           :class="['w-full', uiButton]"
           size="large"
           @click="goToLogin"

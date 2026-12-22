@@ -7,6 +7,7 @@ import InputText from "primevue/inputtext";
 import Password from "primevue/password";
 import IconField from "primevue/iconfield";
 import InputIcon from "primevue/inputicon";
+import Message from "primevue/message";
 import { useAuthStore } from "../stores/useAuthStore";
 import { APP_CONFIG_KEY } from "../services/interfaces";
 import {
@@ -22,6 +23,38 @@ const route = useRoute();
 const authStore = useAuthStore();
 const appConfig = inject(APP_CONFIG_KEY, { name: "App", version: "0.0.0" });
 const { t } = useScopedI18n();
+
+/** Passed by the recover-password page through the router's history state (see `redirectToLoginOnSuccess`) */
+const NOTICE_STATE_KEY = "eafAuthNotice";
+const NOTICE_NAMES = ["passwordSet", "passwordReset"] as const;
+type NoticeName = (typeof NOTICE_NAMES)[number];
+
+// Read once and dropped from the history entry, so a reload doesn't show it again
+function takeNotice(): NoticeName | null {
+  const { [NOTICE_STATE_KEY]: notice, ...state } = window.history.state ?? {};
+  if (notice === undefined) return null;
+  window.history.replaceState(state, "");
+  return NOTICE_NAMES.find((name) => name === notice) ?? null;
+}
+const notice = takeNotice();
+const noticeText = computed(() => {
+  switch (notice) {
+    case "passwordSet":
+      return t(
+        "eaf.auth.login.notice.passwordSet",
+        "Your password has been set. Sign in with your new password.",
+        "Twoje hasło zostało ustawione. Zaloguj się nowym hasłem.",
+      );
+    case "passwordReset":
+      return t(
+        "eaf.auth.login.notice.passwordReset",
+        "Your password has been changed. Sign in with your new password.",
+        "Twoje hasło zostało zmienione. Zaloguj się nowym hasłem.",
+      );
+    default:
+      return "";
+  }
+});
 
 const $f = useEafForm({
   schema: loginSchema,
@@ -68,6 +101,15 @@ async function handleLoginWithMicrosoftSSO(): Promise<void> {
     </template>
     <template #content>
       <form class="flex flex-col gap-5 mt-5" @submit.prevent="$f.submit()">
+        <Message
+          v-if="notice"
+          severity="success"
+          :closable="false"
+          data-testid="login-notice"
+        >
+          {{ noticeText }}
+        </Message>
+
         <EafFormValidationSummary :form="$f" />
 
         <EafFormItem
@@ -128,7 +170,13 @@ async function handleLoginWithMicrosoftSSO(): Promise<void> {
             to="/restore-password"
             class="text-sm text-primary hover:underline"
           >
-            {{ t("recover_password", "Recover password", "Odzyskaj hasło") }}
+            {{
+              t(
+                "eaf.auth.login.forgotPassword",
+                "Recover password",
+                "Odzyskaj hasło",
+              )
+            }}
           </router-link>
         </div>
 

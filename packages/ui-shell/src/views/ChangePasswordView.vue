@@ -13,24 +13,35 @@ import {
   EafFormValidationSummary,
 } from "@eappflow/ui-shell-components";
 import { createChangePasswordSchema } from "./authSchemas";
+import { useAuthStore } from "../stores/useAuthStore";
 import { useScopedI18n } from "../composables/useScopedI18n";
+import { useEafAuthConfig } from "../composables/useEafAuthConfig";
 
 const toast = useToast();
+const authStore = useAuthStore();
 const { t } = useScopedI18n();
+const { minPasswordLength: min } = useEafAuthConfig();
 
 const $f = useEafForm({
-  schema: createChangePasswordSchema(t),
+  schema: createChangePasswordSchema(t, min),
   exposeToAi: false,
-  async onSubmit() {
-    // In real scenario: this would call authService via store
-    // await authService.changePassword({ currentPassword, newPassword })
+  // A failing call throws into useEafForm, which shows the server's errors on the
+  // fields (or in the summary); the success below runs only when it resolved.
+  async onSubmit({ currentPassword, newPassword }) {
+    // A failed attempt must not keep an earlier success banner
+    success.value = false;
+    await authStore.changePassword(currentPassword, newPassword);
     // The form's reset, not resetForm() - that one hides the success message too
     $f.resetForm();
     success.value = true;
     toast.add({
       severity: "success",
-      summary: "Success",
-      detail: "Your password has been changed successfully",
+      summary: t("eaf.auth.changePassword.toastSummary", "Success", "Sukces"),
+      detail: t(
+        "eaf.auth.changePassword.toastDetail",
+        "Your password has been changed successfully",
+        "Twoje hasło zostało pomyślnie zmienione",
+      ),
       life: 5000,
     });
   },
@@ -47,10 +58,18 @@ function resetForm() {
   <div class="w-full max-w-md mx-auto space-y-6">
     <div>
       <h1 class="text-3xl font-bold text-surface-900 dark:text-surface-100">
-        Change Password
+        {{
+          t("eaf.auth.changePassword.title", "Change Password", "Zmień hasło")
+        }}
       </h1>
       <p class="text-surface-600 dark:text-surface-400 mt-2">
-        Update your current password to a new one
+        {{
+          t(
+            "eaf.auth.changePassword.subtitle",
+            "Update your current password to a new one",
+            "Zmień swoje obecne hasło na nowe",
+          )
+        }}
       </p>
     </div>
 
@@ -61,7 +80,7 @@ function resetForm() {
             <i class="pi pi-shield text-primary" />
             {{
               t(
-                "password_security_tips",
+                "eaf.auth.changePassword.tipsTitle",
                 "Password Security Tips",
                 "Wskazówki dotyczące bezpieczeństwa haseł",
               )
@@ -76,16 +95,17 @@ function resetForm() {
           <li>
             {{
               t(
-                "use_at_least_6_characters",
-                "Use at least 6 characters (longer is better)",
-                "Użyj co najmniej 6 znaków (im dłuższe, tym lepsze)",
+                "eaf.auth.changePassword.tipLength",
+                "Use at least {min} characters (longer is better)",
+                "Użyj co najmniej {min} znaków (im dłuższe, tym lepsze)",
+                { min },
               )
             }}
           </li>
           <li>
             {{
               t(
-                "mix_uppercase_and_lowercase",
+                "eaf.auth.changePassword.tipMixCase",
                 "Mix uppercase and lowercase letters",
                 "Mieszaj wielkie i małe litery",
               )
@@ -94,7 +114,7 @@ function resetForm() {
           <li>
             {{
               t(
-                "include_numbers_and_special_characters",
+                "eaf.auth.changePassword.tipNumbers",
                 "Include numbers and special characters",
                 "Dołącz numery i znaki specjalne",
               )
@@ -103,7 +123,7 @@ function resetForm() {
           <li>
             {{
               t(
-                "avoid_common_words",
+                "eaf.auth.changePassword.tipCommonWords",
                 "Avoid common words or personal information",
                 "Unikaj powszechnych słów lub informacji osobistych",
               )
@@ -112,7 +132,7 @@ function resetForm() {
           <li>
             {{
               t(
-                "don_t_reuse_passwords",
+                "eaf.auth.changePassword.tipReuse",
                 "Don't reuse passwords from other accounts",
                 "Nie powtarzaj haseł z innych kont",
               )
@@ -121,7 +141,7 @@ function resetForm() {
           <li>
             {{
               t(
-                "change_password_regularly",
+                "eaf.auth.changePassword.tipRegularly",
                 "Change your password regularly",
                 "Regularnie zmieniaj swoje hasło",
               )
@@ -136,13 +156,14 @@ function resetForm() {
         <form class="space-y-6" @submit.prevent="$f.submit()">
           <Message
             v-if="success"
+            data-testid="change-password-success"
             severity="success"
             :closable="true"
             @close="success = false"
           >
             {{
               t(
-                "password_changed_successfully",
+                "eaf.auth.changePassword.success",
                 "Your password has been changed successfully!",
                 "Twoje hasło zostało pomyślnie zmienione!",
               )
@@ -154,7 +175,7 @@ function resetForm() {
           <Message severity="info" :closable="false">
             {{
               t(
-                "password_change_info",
+                "eaf.auth.changePassword.info",
                 "For security reasons, you will need to use your new password for future logins.",
                 "Ze względów bezpieczeństwa będziesz musiał używać nowego hasła przy przyszłych logowaniach.",
               )
@@ -165,7 +186,13 @@ function resetForm() {
           <EafFormItem
             v-slot="{ id }"
             :field="$f.fields.currentPassword"
-            :label="t('current_password', 'Current Password', 'Aktualne hasło')"
+            :label="
+              t(
+                'eaf.auth.changePassword.currentPassword',
+                'Current Password',
+                'Aktualne hasło',
+              )
+            "
           >
             <IconField>
               <InputIcon class="pi pi-lock" />
@@ -175,7 +202,7 @@ function resetForm() {
                 :disabled="$f.loading.value"
                 :placeholder="
                   t(
-                    'enter_current_password',
+                    'eaf.auth.changePassword.currentPasswordPlaceholder',
                     'Enter your current password',
                     'Wprowadź swoje aktualne hasło',
                   )
@@ -192,7 +219,13 @@ function resetForm() {
           <EafFormItem
             v-slot="{ id }"
             :field="$f.fields.newPassword"
-            :label="t('new_password', 'New Password', 'Nowe hasło')"
+            :label="
+              t(
+                'eaf.auth.changePassword.newPassword',
+                'New Password',
+                'Nowe hasło',
+              )
+            "
           >
             <IconField>
               <InputIcon class="pi pi-lock" />
@@ -202,7 +235,7 @@ function resetForm() {
                 :disabled="$f.loading.value"
                 :placeholder="
                   t(
-                    'enter_new_password',
+                    'eaf.auth.changePassword.newPasswordPlaceholder',
                     'Enter your new password',
                     'Wprowadź swoje nowe hasło',
                   )
@@ -216,9 +249,10 @@ function resetForm() {
             </IconField>
             <small class="text-surface-500">{{
               t(
-                "minimum_6_characters",
-                "Minimum 6 characters required",
-                "Minimalnie 6 znaków wymaganych",
+                "eaf.auth.changePassword.minHint",
+                "Minimum {min} characters required",
+                "Minimalnie {min} znaków wymaganych",
+                { min },
               )
             }}</small>
           </EafFormItem>
@@ -228,7 +262,7 @@ function resetForm() {
             :field="$f.fields.confirmPassword"
             :label="
               t(
-                'confirm_new_password',
+                'eaf.auth.changePassword.confirmPassword',
                 'Confirm New Password',
                 'Potwierdź nowe hasło',
               )
@@ -242,7 +276,7 @@ function resetForm() {
                 :disabled="$f.loading.value"
                 :placeholder="
                   t(
-                    'confirm_new_password',
+                    'eaf.auth.changePassword.confirmPassword',
                     'Confirm New Password',
                     'Potwierdź nowe hasło',
                   )
@@ -258,7 +292,7 @@ function resetForm() {
 
           <div class="flex justify-end gap-3 pt-4">
             <Button
-              :label="t('cancel', 'Cancel', 'Anuluj')"
+              :label="t('eaf.auth.changePassword.cancel', 'Cancel', 'Anuluj')"
               severity="secondary"
               outlined
               :disabled="$f.loading.value"
@@ -266,7 +300,13 @@ function resetForm() {
             />
             <Button
               type="submit"
-              :label="t('change_password', 'Change Password', 'Zmień hasło')"
+              :label="
+                t(
+                  'eaf.auth.changePassword.submit',
+                  'Change Password',
+                  'Zmień hasło',
+                )
+              "
               :loading="$f.loading.value"
             />
           </div>

@@ -18,6 +18,7 @@ import type {
   PasswordResetRequest,
   PasswordResetConfirm,
   ChangePasswordRequest,
+  PasswordResetTokenStatus,
   ThemeSettings,
   AppConfig,
   MicrosoftSSOLoginRequest,
@@ -61,6 +62,14 @@ export interface AuthService {
 
   /** Request password reset email */
   requestPasswordReset(request: PasswordResetRequest): Promise<void>;
+
+  /**
+   * Optional: tell what a reset/invitation link's token is worth, without
+   * using it. When provided, the recover-password page shows an invalid,
+   * expired or used link right away (and invitation wording for an
+   * invitation); when absent, or when it throws, the page just shows the form.
+   */
+  validatePasswordResetToken?(token: string): Promise<PasswordResetTokenStatus>;
 
   /** Confirm password reset with token */
   confirmPasswordReset(request: PasswordResetConfirm): Promise<void>;

@@ -42,6 +42,7 @@ export default defineConfig({
           { text: "Routes and Menu", link: "/core-concepts/routes-and-menu" },
           { text: "Translations", link: "/core-concepts/translations" },
           { text: "Forms", link: "/core-concepts/forms" },
+          { text: "Password Flows", link: "/core-concepts/password-flows" },
           { text: "AI Assistant", link: "/core-concepts/ai-assistant" },
         ],
       },

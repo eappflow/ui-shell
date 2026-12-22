@@ -313,3 +313,42 @@ describe("useAuthStore refreshAccessToken", () => {
     expect(localStorage.getItem("refresh_token")).toBe("ref-other-user");
   });
 });
+
+describe("useAuthStore password actions", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("changePassword sends both passwords to the service and lets its error through", async () => {
+    const service = createTokenAuthService(async () => testUser);
+    const store = setup(service);
+
+    await store.changePassword("old", "new");
+    expect(service.changePassword).toHaveBeenCalledWith({
+      currentPassword: "old",
+      newPassword: "new",
+    });
+
+    vi.mocked(service.changePassword).mockRejectedValue(new Error("422"));
+    await expect(store.changePassword("old", "new")).rejects.toThrow("422");
+  });
+
+  it("validatePasswordResetToken returns what the service's hook answers", async () => {
+    const service = createTokenAuthService(async () => testUser);
+    service.validatePasswordResetToken = vi.fn(async () => ({
+      state: "expired" as const,
+    }));
+    const store = setup(service);
+
+    expect(await store.validatePasswordResetToken("tok")).toEqual({
+      state: "expired",
+    });
+    expect(service.validatePasswordResetToken).toHaveBeenCalledWith("tok");
+  });
+
+  it("validatePasswordResetToken resolves with nothing when the service has no hook", async () => {
+    const store = setup(createTokenAuthService(async () => testUser));
+
+    expect(await store.validatePasswordResetToken("tok")).toBeUndefined();
+  });
+});
