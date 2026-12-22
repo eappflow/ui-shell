@@ -15,12 +15,12 @@ import {
   EafFormValidationSummary,
 } from "@eappflow/ui-shell-components";
 import { createRestorePasswordSchema } from "./authSchemas";
-import { useScopedI18n } from "../composables/useScopedI18n";
+import { useShellText } from "../composables/useShellText";
 
 const router = useRouter();
 const authStore = useAuthStore();
 const appConfig = inject(APP_CONFIG_KEY, { name: "App", version: "0.0.0" });
-const { t } = useScopedI18n();
+const t = useShellText();
 
 const $f = useEafForm({
   schema: createRestorePasswordSchema(t),
@@ -47,7 +47,7 @@ function goToLogin() {
   <Card :class="[uiCard?.root]">
     <template #title>
       <h1 :class="[uiCard?.title]">
-        {{ t("reset_password", "Reset Password", "Resetuj hasło") }}
+        {{ t("eaf.auth.restorePassword.title") }}
       </h1>
     </template>
 
@@ -61,7 +61,7 @@ function goToLogin() {
 
         <EafFormItem
           :field="$f.fields.email"
-          :label="t('email', 'Email', 'Email')"
+          :label="t('eaf.auth.restorePassword.email')"
           :label-class="uiLabel"
         >
           <IconField :class="[uiInput]">
@@ -69,9 +69,7 @@ function goToLogin() {
             <InputText
               v-model="$f.data.email"
               type="email"
-              :placeholder="
-                t('enter_email', 'Enter your email', 'Wprowadź swój email')
-              "
+              :placeholder="t('eaf.auth.restorePassword.emailPlaceholder')"
               :disabled="$f.loading.value"
               class="w-full"
               autocomplete="email"
@@ -81,9 +79,7 @@ function goToLogin() {
 
         <Button
           type="submit"
-          :label="
-            t('send_reset_link', 'Send Reset Link', 'Wyślij link resetujący')
-          "
+          :label="t('eaf.auth.restorePassword.submit')"
           :loading="$f.loading.value"
           :class="['w-full', uiButton]"
           size="large"
@@ -91,7 +87,7 @@ function goToLogin() {
 
         <div class="text-center">
           <Button
-            :label="t('back_to_login', 'Back to Login', 'Wróć do logowania')"
+            :label="t('eaf.auth.restorePassword.backToLogin')"
             link
             :disabled="$f.loading.value"
             @click="goToLogin"
@@ -101,25 +97,10 @@ function goToLogin() {
 
       <div v-else class="flex flex-col gap-5">
         <Message severity="success" :closable="false">
-          {{
-            t(
-              "reset_instructions_sent",
-              "Password reset instructions have been sent to your email address.",
-              "Instrukcje resetowania hasła zostały wysłane na Twój adres email.",
-            )
-          }}
+          {{ t("eaf.auth.restorePassword.sent") }}
         </Message>
-        <p class="text-sm text-surface-600">
-          {{
-            t(
-              "reset_link_validity",
-              "If the email exists, a password reset link has been sent. The link will expire in 2 days.",
-              "Jeśli adres e-mail istnieje, wysłano link do resetowania hasła. Link wygaśnie za 2 dni.",
-            )
-          }}
-        </p>
         <Button
-          :label="t('back_to_login', 'Back to login', 'Powrót do logowania')"
+          :label="t('eaf.auth.restorePassword.backToLogin')"
           :class="['w-full', uiButton]"
           size="large"
           @click="goToLogin"

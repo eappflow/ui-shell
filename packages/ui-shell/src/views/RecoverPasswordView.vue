@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, inject, onMounted } from "vue";
+import { ref, computed, inject, onMounted, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
+import { useI18n } from "vue-i18n";
 import Card from "primevue/card";
 import Button from "primevue/button";
 import Password from "primevue/password";
@@ -9,79 +10,161 @@ import IconField from "primevue/iconfield";
 import InputIcon from "primevue/inputicon";
 import { useAuthStore } from "../stores/useAuthStore";
 import { APP_CONFIG_KEY } from "../services/interfaces";
+import type { ResetTokenStatus } from "../types";
 import {
   useEafForm,
   EafFormItem,
   EafFormValidationSummary,
 } from "@eappflow/ui-shell-components";
 import UnauthorizedEafLogo from "../components/UnauthorizedEafLogo.vue";
-import { recoverPasswordSchema } from "./authSchemas";
-import { useScopedI18n } from "../composables/useScopedI18n";
+import { createRecoverPasswordSchema } from "./authSchemas";
+import { useShellText } from "../composables/useShellText";
+import { useEafAuthConfig } from "../composables/useEafAuthConfig";
 
 const router = useRouter();
 const route = useRoute();
 const authStore = useAuthStore();
 const appConfig = inject(APP_CONFIG_KEY, { name: "App", version: "0.0.0" });
-const { t } = useScopedI18n();
+const t = useShellText();
+const { locale } = useI18n({ useScope: "global" });
+const { minPasswordLength: min, redirectToLoginOnReset } = useEafAuthConfig();
+
+/**
+ * The link's token: `/recover-password/<token>` (the path parameter) or
+ * `/recover-password#token=<token>`. The fragment is the safer one - it is
+ * never sent to a server or in a Referer - and is taken off the address bar once read.
+ */
+function readToken(): { token: string; fromHash: boolean } {
+  const fromPath = route.params.token;
+  if (typeof fromPath === "string" && fromPath) {
+    return { token: fromPath, fromHash: false };
+  }
+  const fromHash = new URLSearchParams(route.hash.replace(/^#/, "")).get(
+    "token",
+  );
+  return { token: fromHash ?? "", fromHash: !!fromHash };
+}
+
+const initial = readToken();
+const token = ref(initial.token);
+// Without a token there is nothing to check
+const checking = ref(!!token.value);
+const status = ref<ResetTokenStatus>();
+const success = ref(false);
+
+const isInvitation = computed(() => status.value?.purpose === "invitation");
+const username = computed(() => status.value?.username);
+const validUntil = computed(() => {
+  const expiresAt = status.value?.expiresAt;
+  if (!expiresAt || Number.isNaN(Date.parse(expiresAt))) return null;
+  return new Intl.DateTimeFormat(locale.value, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(expiresAt));
+});
+
+type Panel =
+  | "missing"
+  | "loading"
+  | "invalid"
+  | "expired"
+  | "used"
+  | "success"
+  | "form";
+
+const panel = computed<Panel>(() => {
+  if (!token.value) return "missing";
+  if (checking.value) return "loading";
+  if (success.value) return "success";
+  const state = status.value?.state;
+  if (!state || state === "valid") return "form";
+  // A state the shell does not know (a host's own) is a link it cannot use
+  return state === "expired" || state === "used" ? state : "invalid";
+});
+
+const deadPanelTexts = {
+  missing: "eaf.auth.recoverPassword.tokenMissing",
+  invalid: "eaf.auth.recoverPassword.tokenInvalid",
+  expired: "eaf.auth.recoverPassword.tokenExpired",
+  used: "eaf.auth.recoverPassword.tokenUsed",
+} as const;
 
 const $f = useEafForm({
-  schema: recoverPasswordSchema,
+  schema: createRecoverPasswordSchema(t, min),
   exposeToAi: false,
+  async onSubmit({ newPassword }) {
+    await authStore.recoverPassword(token.value, newPassword);
+    if (redirectToLoginOnReset) {
+      await router.push({
+        name: "login",
+        state: {
+          eafAuthNotice: isInvitation.value ? "passwordSet" : "passwordReset",
+        },
+      });
+      return;
+    }
+    success.value = true;
+  },
 });
-const newPassword = ref("");
-const confirmPassword = ref("");
-const loading = ref(false);
-const success = ref(false);
-const token = ref("");
-const tokenError = ref("");
 
 const uiCard = computed(() => appConfig.classes?.ui?.card);
 const uiButton = computed(() => appConfig.classes?.ui?.button);
 const uiInput = computed(() => appConfig.classes?.ui?.input);
 const uiLabel = computed(() => appConfig.classes?.ui?.label);
 
-onMounted(() => {
-  token.value = route.params.token as string;
-  if (!token.value) {
-    tokenError.value = "Invalid or missing reset token";
+// Only the newest check may set the result (the route can change meanwhile)
+let checkRun = 0;
+// The strip below changes the route; the empty token it leaves is not a new link
+let stripping = false;
+const routeName = route.name;
+
+async function checkToken() {
+  const run = ++checkRun;
+  checking.value = true;
+  status.value = undefined;
+  try {
+    const result = await authStore.validateResetToken(token.value);
+    if (run === checkRun) status.value = result;
+  } catch {
+    // A failing check must not block the page - submitting still validates on the server
+    if (run === checkRun) status.value = undefined;
+  } finally {
+    if (run === checkRun) checking.value = false;
   }
+}
+
+function stripHash() {
+  // The token stays in this component; the address bar no longer carries it
+  stripping = true;
+  router.replace({ hash: "" });
+}
+
+onMounted(() => {
+  if (initial.fromHash) stripHash();
+  if (token.value) checkToken();
 });
 
-function validateForm(): boolean {
-  $f.clearErrors();
-  let isValid = true;
-
-  if (!newPassword.value) {
-    $f.fields.newPassword.$setError("Password is required");
-    isValid = false;
-  } else if (newPassword.value.length < 6) {
-    $f.fields.newPassword.$setError("Password must be at least 6 characters");
-    isValid = false;
-  }
-
-  if (!confirmPassword.value) {
-    $f.fields.confirmPassword.$setError("Please confirm your password");
-    isValid = false;
-  } else if (newPassword.value !== confirmPassword.value) {
-    $f.fields.confirmPassword.$setError("Passwords do not match");
-    isValid = false;
-  }
-
-  return isValid;
-}
-
-async function handleResetPassword(): Promise<void> {
-  if (!validateForm()) return;
-  loading.value = true;
-  try {
-    await authStore.recoverPassword(token.value, newPassword.value);
-    success.value = true;
-  } catch (error: unknown) {
-    $f.handleApiError(error);
-  } finally {
-    loading.value = false;
-  }
-}
+// The same instance can be given another link (the router reuses it for the same route)
+watch(
+  () => `${String(route.params.token ?? "")}|${route.hash}`,
+  () => {
+    if (route.name !== routeName) return;
+    const next = readToken();
+    if (!next.token && stripping) {
+      stripping = false;
+      return;
+    }
+    stripping = false;
+    checkRun++;
+    token.value = next.token;
+    success.value = false;
+    status.value = undefined;
+    $f.resetForm();
+    if (next.fromHash) stripHash();
+    if (next.token) checkToken();
+    else checking.value = false;
+  },
+);
 
 function goToLogin() {
   router.push("/login");
@@ -101,9 +184,16 @@ function requestNewReset() {
         <UnauthorizedEafLogo :show-app-name="false" />
       </div>
       <div class="mb-5">
-        <h1 :class="['eaf-recover-password-title', uiCard?.title]">
+        <h1
+          data-testid="recover-title"
+          :class="['eaf-recover-password-title', uiCard?.title]"
+        >
           {{
-            t("reset_password", "Reset Your Password", "Zresetuj swoje hasło")
+            t(
+              isInvitation
+                ? "eaf.auth.recoverPassword.invitation.title"
+                : "eaf.auth.recoverPassword.title",
+            )
           }}
         </h1>
       </div>
@@ -112,34 +202,49 @@ function requestNewReset() {
       <span :class="[uiCard?.subtitle]">
         {{
           t(
-            "enter_new_password",
-            "Enter your new password below",
-            "Wprowadź swoje nowe hasło poniżej",
+            isInvitation
+              ? "eaf.auth.recoverPassword.invitation.subtitle"
+              : "eaf.auth.recoverPassword.subtitle",
           )
         }}
       </span>
     </template>
     <template #content>
-      <!-- Token error state -->
-      <div v-if="tokenError" class="flex flex-col gap-5">
+      <div
+        v-if="panel === 'loading'"
+        data-testid="recover-loading"
+        role="status"
+        aria-live="polite"
+        class="flex items-center justify-center gap-3 py-6"
+      >
+        <i class="pi pi-spin pi-spinner" />
+        {{ t("eaf.auth.recoverPassword.loading") }}
+      </div>
+
+      <!-- No token, or a link that is invalid, expired or already used -->
+      <div
+        v-else-if="
+          panel === 'missing' ||
+          panel === 'invalid' ||
+          panel === 'expired' ||
+          panel === 'used'
+        "
+        :data-testid="`recover-token-${panel}`"
+        class="flex flex-col gap-5"
+      >
         <Message severity="error" :closable="false">
-          {{ tokenError }}
+          {{ t(deadPanelTexts[panel]) }}
         </Message>
         <div class="flex flex-col gap-3">
           <Button
-            :label="
-              t(
-                'request_new_reset',
-                'Request New Reset Link',
-                'Poproś o nowy link resetujący',
-              )
-            "
+            data-testid="recover-request-new"
+            :label="t('eaf.auth.recoverPassword.requestNewLink')"
             :class="['w-full', uiButton]"
             size="large"
             @click="requestNewReset"
           />
           <Button
-            :label="t('back_to_login', 'Back to Login', 'Wróć do logowania')"
+            :label="t('eaf.auth.recoverPassword.backToLogin')"
             severity="secondary"
             outlined
             :class="['w-full', uiButton]"
@@ -149,35 +254,39 @@ function requestNewReset() {
         </div>
       </div>
 
-      <!-- Form state -->
       <form
-        v-else-if="!success && token"
+        v-else-if="panel === 'form'"
+        data-testid="recover-form"
         class="flex flex-col gap-5"
-        @submit.prevent="handleResetPassword"
+        @submit.prevent="$f.submit()"
       >
         <EafFormValidationSummary :form="$f" />
 
         <Message severity="info" :closable="false">
-          Password reset links are valid for 2 days and can only be used once.
+          <p v-if="username" data-testid="recover-account">
+            {{ t("eaf.auth.recoverPassword.account", { username }) }}
+          </p>
+          <p>{{ t("eaf.auth.recoverPassword.linkOnce") }}</p>
+          <p v-if="validUntil" data-testid="recover-valid-until">
+            {{ t("eaf.auth.recoverPassword.validUntil", { date: validUntil }) }}
+          </p>
         </Message>
 
         <EafFormItem
+          v-slot="{ id }"
           :field="$f.fields.newPassword"
-          :label="t('new_password', 'New Password', 'Nowe hasło')"
+          :label="t('eaf.auth.recoverPassword.newPassword')"
           :label-class="uiLabel"
         >
           <IconField :class="[uiInput]">
             <InputIcon class="pi pi-lock" />
             <Password
-              v-model="newPassword"
+              v-model="$f.data.newPassword"
+              :input-id="id"
               :placeholder="
-                t(
-                  'enter_new_password',
-                  'Enter new password',
-                  'Wprowadź nowe hasło',
-                )
+                t('eaf.auth.recoverPassword.newPasswordPlaceholder')
               "
-              :disabled="loading"
+              :disabled="$f.loading.value"
               toggle-mask
               :feedback="true"
               class="w-full"
@@ -185,26 +294,26 @@ function requestNewReset() {
               autocomplete="new-password"
             />
           </IconField>
-          <small class="text-surface-500">Minimum 6 characters required</small>
+          <small class="text-surface-500">{{
+            t("eaf.auth.recoverPassword.minHint", { min })
+          }}</small>
         </EafFormItem>
 
         <EafFormItem
+          v-slot="{ id }"
           :field="$f.fields.confirmPassword"
-          :label="t('confirm_password', 'Confirm Password', 'Potwierdź hasło')"
+          :label="t('eaf.auth.recoverPassword.confirmPassword')"
           :label-class="uiLabel"
         >
           <IconField :class="[uiInput]">
             <InputIcon class="pi pi-lock" />
             <Password
-              v-model="confirmPassword"
+              v-model="$f.data.confirmPassword"
+              :input-id="id"
               :placeholder="
-                t(
-                  'confirm_new_password',
-                  'Confirm new password',
-                  'Potwierdź nowe hasło',
-                )
+                t('eaf.auth.recoverPassword.confirmPasswordPlaceholder')
               "
-              :disabled="loading"
+              :disabled="$f.loading.value"
               toggle-mask
               :feedback="false"
               class="w-full"
@@ -216,30 +325,45 @@ function requestNewReset() {
 
         <Button
           type="submit"
-          :label="t('reset_password', 'Reset Password', 'Resetuj hasło')"
-          :loading="loading"
+          data-testid="recover-submit"
+          :label="
+            t(
+              isInvitation
+                ? 'eaf.auth.recoverPassword.invitation.submit'
+                : 'eaf.auth.recoverPassword.submit',
+            )
+          "
+          :loading="$f.loading.value"
           :class="['w-full', uiButton]"
           size="large"
         />
 
         <div class="text-center">
           <Button
-            :label="t('back_to_login', 'Back to Login', 'Wróć do logowania')"
+            :label="t('eaf.auth.recoverPassword.backToLogin')"
             link
-            :disabled="loading"
+            :disabled="$f.loading.value"
             @click="goToLogin"
           />
         </div>
       </form>
 
-      <!-- Success state -->
-      <div v-else-if="success" class="flex flex-col gap-5">
+      <div
+        v-else-if="panel === 'success'"
+        data-testid="recover-success"
+        class="flex flex-col gap-5"
+      >
         <Message severity="success" :closable="false">
-          Your password has been successfully reset! You can now log in with
-          your new password.
+          {{
+            t(
+              isInvitation
+                ? "eaf.auth.recoverPassword.invitation.success"
+                : "eaf.auth.recoverPassword.success",
+            )
+          }}
         </Message>
         <Button
-          :label="t('go_to_login', 'Go to Login', 'Przejdź do logowania')"
+          :label="t('eaf.auth.recoverPassword.goToLogin')"
           :class="['w-full', uiButton]"
           size="large"
           @click="goToLogin"

@@ -18,4 +18,8 @@ export const DEMO_CONFIG: AppConfig = {
   theme: {
     colors: ["blue", "emerald", "violet", "amber", "rose"],
   },
+  auth: {
+    password: { minLength: 8 },
+    passwordReset: { redirectToLoginOnSuccess: true },
+  },
 } as const;

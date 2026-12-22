@@ -1,5 +1,81 @@
 {
   "validation": {
     "required": "To pole jest wymagane"
+  },
+  "eaf": {
+    "auth": {
+      "validation": {
+        "emailInvalid": "Podaj poprawny adres e-mail.",
+        "passwordTooShort": "Hasło musi mieć co najmniej {min} znaków",
+        "passwordsMismatch": "Hasła nie są takie same",
+        "passwordUnchanged": "Nowe hasło musi się różnić od obecnego"
+      },
+      "login": {
+        "forgotPassword": "Odzyskaj hasło",
+        "notice": {
+          "passwordSet": "Twoje hasło zostało ustawione. Zaloguj się nowym hasłem.",
+          "passwordReset": "Twoje hasło zostało zmienione. Zaloguj się nowym hasłem."
+        }
+      },
+      "restorePassword": {
+        "title": "Resetuj hasło",
+        "email": "Email",
+        "emailPlaceholder": "Wprowadź swój email",
+        "submit": "Wyślij link resetujący",
+        "backToLogin": "Powrót do logowania",
+        "sent": "Jeśli konto z tym adresem e-mail istnieje, wysłaliśmy link do ustawienia nowego hasła. Sprawdź skrzynkę."
+      },
+      "recoverPassword": {
+        "title": "Zresetuj swoje hasło",
+        "subtitle": "Wprowadź swoje nowe hasło poniżej",
+        "loading": "Sprawdzamy Twój link...",
+        "newPassword": "Nowe hasło",
+        "newPasswordPlaceholder": "Wprowadź nowe hasło",
+        "confirmPassword": "Potwierdź hasło",
+        "confirmPasswordPlaceholder": "Potwierdź nowe hasło",
+        "minHint": "Minimalnie {min} znaków wymaganych",
+        "linkOnce": "Z tego linku można skorzystać tylko raz.",
+        "validUntil": "Ten link jest ważny do {date}.",
+        "submit": "Resetuj hasło",
+        "success": "Twoje hasło zostało zresetowane! Możesz się teraz zalogować nowym hasłem.",
+        "goToLogin": "Przejdź do logowania",
+        "backToLogin": "Wróć do logowania",
+        "requestNewLink": "Poproś o nowy link resetujący",
+        "tokenMissing": "Nieprawidłowy lub brakujący token resetowania",
+        "tokenInvalid": "Ten link jest nieprawidłowy. Poproś o nowy.",
+        "tokenExpired": "Ten link wygasł. Poproś o nowy.",
+        "tokenUsed": "Ten link został już użyty. W razie potrzeby poproś o nowy.",
+        "invitation": {
+          "title": "Ustaw hasło",
+          "subtitle": "Wybierz hasło, aby aktywować konto",
+          "submit": "Ustaw hasło",
+          "success": "Twoje hasło zostało ustawione! Możesz się teraz zalogować."
+        },
+        "account": "Konto: {username}"
+      },
+      "changePassword": {
+        "title": "Zmień hasło",
+        "subtitle": "Zmień swoje obecne hasło na nowe",
+        "tipsTitle": "Wskazówki dotyczące bezpieczeństwa haseł",
+        "tipLength": "Użyj co najmniej {min} znaków (im dłuższe, tym lepsze)",
+        "tipMixCase": "Mieszaj wielkie i małe litery",
+        "tipNumbers": "Dołącz numery i znaki specjalne",
+        "tipCommonWords": "Unikaj powszechnych słów lub informacji osobistych",
+        "tipReuse": "Nie powtarzaj haseł z innych kont",
+        "tipRegularly": "Regularnie zmieniaj swoje hasło",
+        "info": "Ze względów bezpieczeństwa będziesz musiał używać nowego hasła przy przyszłych logowaniach.",
+        "currentPassword": "Aktualne hasło",
+        "currentPasswordPlaceholder": "Wprowadź swoje aktualne hasło",
+        "newPassword": "Nowe hasło",
+        "newPasswordPlaceholder": "Wprowadź swoje nowe hasło",
+        "minHint": "Minimalnie {min} znaków wymaganych",
+        "confirmPassword": "Potwierdź nowe hasło",
+        "cancel": "Anuluj",
+        "submit": "Zmień hasło",
+        "success": "Twoje hasło zostało pomyślnie zmienione!",
+        "toastSummary": "Sukces",
+        "toastDetail": "Twoje hasło zostało pomyślnie zmienione"
+      }
+    }
   }
 }

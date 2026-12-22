@@ -7,6 +7,7 @@ import InputText from "primevue/inputtext";
 import Password from "primevue/password";
 import IconField from "primevue/iconfield";
 import InputIcon from "primevue/inputicon";
+import Message from "primevue/message";
 import { useAuthStore } from "../stores/useAuthStore";
 import { APP_CONFIG_KEY } from "../services/interfaces";
 import {
@@ -16,12 +17,32 @@ import {
 } from "@eappflow/ui-shell-components";
 import { loginSchema } from "./authSchemas";
 import { useScopedI18n } from "../composables/useScopedI18n";
+import { useShellText } from "../composables/useShellText";
 
 const router = useRouter();
 const route = useRoute();
 const authStore = useAuthStore();
 const appConfig = inject(APP_CONFIG_KEY, { name: "App", version: "0.0.0" });
 const { t } = useScopedI18n();
+const shellT = useShellText();
+
+/** Passed by the recover-password page through the router's history state (see `redirectToLoginOnSuccess`) */
+const NOTICE_STATE_KEY = "eafAuthNotice";
+const NOTICE_KEYS = {
+  passwordSet: "eaf.auth.login.notice.passwordSet",
+  passwordReset: "eaf.auth.login.notice.passwordReset",
+} as const;
+
+// Read once and dropped from the history entry, so a reload doesn't show it again
+function takeNotice(): keyof typeof NOTICE_KEYS | null {
+  const { [NOTICE_STATE_KEY]: notice, ...state } = window.history.state ?? {};
+  if (notice === undefined) return null;
+  window.history.replaceState(state, "");
+  return typeof notice === "string" && notice in NOTICE_KEYS
+    ? (notice as keyof typeof NOTICE_KEYS)
+    : null;
+}
+const notice = takeNotice();
 
 const $f = useEafForm({
   schema: loginSchema,
@@ -68,6 +89,15 @@ async function handleLoginWithMicrosoftSSO(): Promise<void> {
     </template>
     <template #content>
       <form class="flex flex-col gap-5 mt-5" @submit.prevent="$f.submit()">
+        <Message
+          v-if="notice"
+          severity="success"
+          :closable="false"
+          data-testid="login-notice"
+        >
+          {{ shellT(NOTICE_KEYS[notice]) }}
+        </Message>
+
         <EafFormValidationSummary :form="$f" />
 
         <EafFormItem
@@ -128,7 +158,7 @@ async function handleLoginWithMicrosoftSSO(): Promise<void> {
             to="/restore-password"
             class="text-sm text-primary hover:underline"
           >
-            {{ t("recover_password", "Recover password", "Odzyskaj hasło") }}
+            {{ shellT("eaf.auth.login.forgotPassword") }}
           </router-link>
         </div>
 

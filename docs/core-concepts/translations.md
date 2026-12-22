@@ -36,6 +36,38 @@ app.use(EAppFlowUIShell, {
 The shell's own texts (login, menus, forms) come in English and Polish. For
 another language, translate them in that language's `messages`.
 
+## Changing the shell's texts
+
+The password pages (login's "recover password" link, restore, recover and
+change password) read their texts from the `eaf.auth.*` keys of the shell's
+locale files. Give a key in your `i18nConfig.messages` to replace its text; the
+others stay the shell's:
+
+```json
+// src/locales/en.json
+{
+  "eaf": {
+    "auth": {
+      "login": { "forgotPassword": "Forgot password?" }
+    }
+  }
+}
+```
+
+| Key                                                   | Where it shows                                                            |
+| ----------------------------------------------------- | ------------------------------------------------------------------------- |
+| `eaf.auth.login.forgotPassword`                       | The link under the login's password                                       |
+| `eaf.auth.login.notice.passwordSet` / `passwordReset` | The notice on the login page after a password was set or reset            |
+| `eaf.auth.restorePassword.*`                          | The "request a reset link" page (`title`, `email`, `submit`, `sent`...)   |
+| `eaf.auth.recoverPassword.*`                          | The page behind the e-mailed link (form, dead-link panels)                |
+| `eaf.auth.recoverPassword.invitation.*`               | Its wording for an invitation (see [Password flows](./password-flows.md)) |
+| `eaf.auth.changePassword.*`                           | The signed-in user's change-password page and its toast                   |
+| `eaf.auth.validation.*`                               | The messages of the password and e-mail checks                            |
+
+Texts with `{min}`, `{username}` or `{date}` get those values; keep the
+placeholders in your version. The full list is in the shell's
+`packages/ui-shell/src/locales/en.json`.
+
 ## A module's texts
 
 `createScopedI18n` gives the module a `t()` of its own, which follows the

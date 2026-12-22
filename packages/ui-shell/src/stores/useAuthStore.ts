@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { ref, computed, inject } from "vue";
-import type { AuthResult, User } from "../types";
+import type { AuthResult, ResetTokenStatus, User } from "../types";
 import {
   AUTH_SERVICE_KEY,
   MICROSOFT_SSO_SERVICE_KEY,
@@ -183,6 +183,23 @@ export const useAuthStore = defineStore("auth", () => {
     newPassword: string,
   ): Promise<void> {
     await authService.confirmPasswordReset({ token, newPassword });
+  }
+
+  /**
+   * Asks the host what a reset/invitation token is worth. Resolves with
+   * `undefined` when the host's `AuthService` has no `validateResetToken`.
+   */
+  async function validateResetToken(
+    token: string,
+  ): Promise<ResetTokenStatus | undefined> {
+    return authService.validateResetToken?.(token);
+  }
+
+  async function changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<void> {
+    await authService.changePassword({ currentPassword, newPassword });
   }
 
   function hasPermission(permission: string): boolean {
@@ -372,6 +389,8 @@ export const useAuthStore = defineStore("auth", () => {
     loadCurrentUser,
     restorePassword,
     recoverPassword,
+    validateResetToken,
+    changePassword,
     hasPermission,
     hasAnyPermission,
     hasAllPermissions,

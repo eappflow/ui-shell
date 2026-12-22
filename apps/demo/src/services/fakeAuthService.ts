@@ -4,7 +4,39 @@
  * Implements the AuthService interface from @eappflow/ui-shell
  * for demo / development purposes.
  */
-import type { TokenAuthService, AuthResult, User } from "@eappflow/ui-shell";
+import type {
+  TokenAuthService,
+  AuthResult,
+  ResetTokenStatus,
+  User,
+} from "@eappflow/ui-shell";
+
+/** What an API answers on a 422 (the shape the demo's parseApiError reads) */
+function validationError(errors: Record<string, string[]>): Error {
+  return Object.assign(new Error("Validation failed"), {
+    response: { status: 422, data: { validationErrors: errors } },
+  });
+}
+
+/**
+ * What the demo says about a link's token: `expired`, `used` and `invalid` are
+ * those states, `invite-*` is an invitation of the user `demo`, anything else a valid reset.
+ */
+function tokenStatus(token: string): ResetTokenStatus {
+  if (token === "expired" || token === "used" || token === "invalid") {
+    return { state: token };
+  }
+  const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  if (token.startsWith("invite-")) {
+    return {
+      state: "valid",
+      purpose: "invitation",
+      username: "demo",
+      expiresAt,
+    };
+  }
+  return { state: "valid", purpose: "reset", expiresAt };
+}
 
 export function createFakeAuthService(): TokenAuthService {
   return {
@@ -58,6 +90,11 @@ export function createFakeAuthService(): TokenAuthService {
       // Always succeeds in demo mode
     },
 
+    async validateResetToken(token: string): Promise<ResetTokenStatus> {
+      await new Promise((r) => setTimeout(r, 300));
+      return tokenStatus(token);
+    },
+
     async confirmPasswordReset(_request: {
       token: string;
       newPassword: string;
@@ -66,6 +103,9 @@ export function createFakeAuthService(): TokenAuthService {
       if (!_request.token) {
         throw new Error("Invalid token");
       }
+      if (tokenStatus(_request.token).state !== "valid") {
+        throw validationError({ "": ["This link is no longer valid"] });
+      }
     },
 
     async changePassword(_request: {
@@ -73,7 +113,12 @@ export function createFakeAuthService(): TokenAuthService {
       newPassword: string;
     }): Promise<void> {
       await new Promise((r) => setTimeout(r, 300));
-      // In demo mode, any password change succeeds
+      // In demo mode a password change succeeds, unless the current password is "wrong"
+      if (_request.currentPassword === "wrong") {
+        throw validationError({
+          currentPassword: ["The current password is incorrect"],
+        });
+      }
     },
 
     async linkMicrosoftAccount(_request: {
