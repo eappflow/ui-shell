@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import RecoverPasswordView from "../RecoverPasswordView.vue";
-import type { ResetTokenStatus } from "../../types";
+import type { PasswordResetTokenStatus } from "../../types";
 import {
   createAuthServiceMock,
   fillField,
@@ -20,8 +20,10 @@ async function open(options: Options = {}) {
   return mounted;
 }
 
-const withStatus = (status: ResetTokenStatus) =>
-  createAuthServiceMock({ validateResetToken: vi.fn(async () => status) });
+const withStatus = (status: PasswordResetTokenStatus) =>
+  createAuthServiceMock({
+    validatePasswordResetToken: vi.fn(async () => status),
+  });
 
 async function submit(w: VueWrapper, password = "new-secret") {
   await fillField(w, "newPassword", password);
@@ -65,6 +67,21 @@ describe("RecoverPasswordView token", () => {
     });
   });
 
+  it("decodes a #token= value only once, so an encoded + stays a +", async () => {
+    const authService = createAuthServiceMock();
+    const { wrapper: w } = await open({
+      authService,
+      url: "/recover-password#token=t%2Bken",
+    });
+
+    await submit(w);
+
+    expect(authService.confirmPasswordReset).toHaveBeenCalledWith({
+      token: "t+ken",
+      newPassword: "new-secret",
+    });
+  });
+
   it("shows the missing-token panel with a way to request a new link", async () => {
     const { wrapper: w, router } = await open({ url: "/recover-password" });
 
@@ -80,9 +97,10 @@ describe("RecoverPasswordView token", () => {
 
 describe("RecoverPasswordView token check", () => {
   it("shows a loading state until the check answers", async () => {
-    let answer!: (status: ResetTokenStatus) => void;
+    let answer!: (status: PasswordResetTokenStatus) => void;
     const authService = createAuthServiceMock({
-      validateResetToken: () => new Promise((resolve) => (answer = resolve)),
+      validatePasswordResetToken: () =>
+        new Promise((resolve) => (answer = resolve)),
     });
     const { wrapper: w } = await open({
       authService,
@@ -128,7 +146,7 @@ describe("RecoverPasswordView token check", () => {
 
   it("announces the loading state politely", async () => {
     const authService = createAuthServiceMock({
-      validateResetToken: () => new Promise(() => {}),
+      validatePasswordResetToken: () => new Promise(() => {}),
     });
     const { wrapper: w } = await open({
       authService,
@@ -140,7 +158,7 @@ describe("RecoverPasswordView token check", () => {
     expect(loading.attributes("aria-live")).toBe("polite");
   });
 
-  it("shows the form when the host has no validateResetToken", async () => {
+  it("shows the form when the host has no validatePasswordResetToken", async () => {
     const { wrapper: w } = await open({ url: "/recover-password/abc" });
 
     expect(testId(w, "recover-form").exists()).toBe(true);
@@ -149,7 +167,7 @@ describe("RecoverPasswordView token check", () => {
 
   it("shows the form when the check fails", async () => {
     const authService = createAuthServiceMock({
-      validateResetToken: async () => {
+      validatePasswordResetToken: async () => {
         throw new Error("network down");
       },
     });
@@ -196,10 +214,10 @@ describe("RecoverPasswordView token check", () => {
 
 describe("RecoverPasswordView on a new link in the same instance", () => {
   it("checks the new token again and submits it, not the old one", async () => {
-    const validateResetToken = vi.fn(async (token: string) => ({
+    const validatePasswordResetToken = vi.fn(async (token: string) => ({
       state: token === "old" ? ("used" as const) : ("valid" as const),
     }));
-    const authService = createAuthServiceMock({ validateResetToken });
+    const authService = createAuthServiceMock({ validatePasswordResetToken });
     const { wrapper: w, router } = await open({
       authService,
       url: "/recover-password/old",
@@ -209,7 +227,7 @@ describe("RecoverPasswordView on a new link in the same instance", () => {
     await router.push("/recover-password/new");
     await flushPromises();
 
-    expect(validateResetToken).toHaveBeenLastCalledWith("new");
+    expect(validatePasswordResetToken).toHaveBeenLastCalledWith("new");
     expect(testId(w, "recover-form").exists()).toBe(true);
     await submit(w);
     expect(authService.confirmPasswordReset).toHaveBeenCalledWith({
@@ -265,9 +283,9 @@ describe("RecoverPasswordView on a new link in the same instance", () => {
   });
 
   it("ignores the answer of a check for a link that was replaced meanwhile", async () => {
-    const answers: Record<string, (s: ResetTokenStatus) => void> = {};
+    const answers: Record<string, (s: PasswordResetTokenStatus) => void> = {};
     const authService = createAuthServiceMock({
-      validateResetToken: (token: string) =>
+      validatePasswordResetToken: (token: string) =>
         new Promise((resolve) => (answers[token] = resolve)),
     });
     const { wrapper: w, router } = await open({

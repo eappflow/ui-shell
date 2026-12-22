@@ -81,14 +81,14 @@ export interface ChangePasswordRequest {
 }
 
 /** What a reset or invitation link's token is worth right now */
-export type ResetTokenState = "valid" | "invalid" | "expired" | "used";
+export type PasswordResetTokenState = "valid" | "invalid" | "expired" | "used";
 
 /**
- * The answer of the optional `AuthService.validateResetToken` - lets the
+ * The answer of the optional `AuthService.validatePasswordResetToken` - lets the
  * recover-password page tell about a dead link before the user types a password.
  */
-export interface ResetTokenStatus {
-  state: ResetTokenState;
+export interface PasswordResetTokenStatus {
+  state: PasswordResetTokenState;
   /** `"invitation"` switches the page to "Set your password" wording, `"reset"` (or omitted) keeps "Reset your password" */
   purpose?: "invitation" | "reset";
   /** The account the link is for, shown on the page when present */

@@ -3,11 +3,11 @@
 The shell ships the pages around passwords. The host only provides the calls
 (`AuthService`) and, if it wants, a few options.
 
-| Page                                 | Route               | `AuthService` call                                                                     |
-| ------------------------------------ | ------------------- | -------------------------------------------------------------------------------------- |
-| Request a reset link                 | `/restore-password` | `requestPasswordReset({ email })`                                                      |
-| Set a new password from a link       | `/recover-password` | `validateResetToken(token)` (optional), `confirmPasswordReset({ token, newPassword })` |
-| Change the signed-in user's password | `/change-password`  | `changePassword({ currentPassword, newPassword })`                                     |
+| Page                                 | Route               | `AuthService` call                                                                             |
+| ------------------------------------ | ------------------- | ---------------------------------------------------------------------------------------------- |
+| Request a reset link                 | `/restore-password` | `requestPasswordReset({ email })`                                                              |
+| Set a new password from a link       | `/recover-password` | `validatePasswordResetToken(token)` (optional), `confirmPasswordReset({ token, newPassword })` |
+| Change the signed-in user's password | `/change-password`  | `changePassword({ currentPassword, newPassword })`                                             |
 
 ::: warning Change password needs `changePassword`
 The change-password page calls `AuthService.changePassword` and shows the
@@ -53,13 +53,13 @@ The recover page takes the token from either
 
 ## Telling a dead link at once
 
-Implement the optional `validateResetToken` to check the token when the page
+Implement the optional `validatePasswordResetToken` to check the token when the page
 opens, without using it:
 
 ```ts
 const authService: AuthService = {
   // ...
-  async validateResetToken(token) {
+  async validatePasswordResetToken(token) {
     const { data } = await api.post("/auth/check-password-token", { token });
     return {
       state: data.status, // "valid" | "invalid" | "expired" | "used"

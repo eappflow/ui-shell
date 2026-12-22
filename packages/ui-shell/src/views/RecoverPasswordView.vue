@@ -10,7 +10,7 @@ import IconField from "primevue/iconfield";
 import InputIcon from "primevue/inputicon";
 import { useAuthStore } from "../stores/useAuthStore";
 import { APP_CONFIG_KEY } from "../services/interfaces";
-import type { ResetTokenStatus } from "../types";
+import type { PasswordResetTokenStatus } from "../types";
 import {
   useEafForm,
   EafFormItem,
@@ -39,17 +39,17 @@ function readToken(): { token: string; fromHash: boolean } {
   if (typeof fromPath === "string" && fromPath) {
     return { token: fromPath, fromHash: false };
   }
-  const fromHash = new URLSearchParams(route.hash.replace(/^#/, "")).get(
-    "token",
-  );
-  return { token: fromHash ?? "", fromHash: !!fromHash };
+  // vue-router already decodes `route.hash`; URLSearchParams would decode it a
+  // second time and turn a "+" in the token into a space.
+  const fromHash = /(?:^#|&)token=([^&]*)/.exec(route.hash)?.[1] ?? "";
+  return { token: fromHash, fromHash: !!fromHash };
 }
 
 const initial = readToken();
 const token = ref(initial.token);
 // Without a token there is nothing to check
 const checking = ref(!!token.value);
-const status = ref<ResetTokenStatus>();
+const status = ref<PasswordResetTokenStatus>();
 const success = ref(false);
 
 const isInvitation = computed(() => status.value?.purpose === "invitation");
@@ -188,7 +188,7 @@ async function checkToken() {
   checking.value = true;
   status.value = undefined;
   try {
-    const result = await authStore.validateResetToken(token.value);
+    const result = await authStore.validatePasswordResetToken(token.value);
     if (run === checkRun) status.value = result;
   } catch {
     // A failing check must not block the page - submitting still validates on the server

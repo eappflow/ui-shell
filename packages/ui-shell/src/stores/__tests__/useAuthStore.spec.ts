@@ -333,20 +333,22 @@ describe("useAuthStore password actions", () => {
     await expect(store.changePassword("old", "new")).rejects.toThrow("422");
   });
 
-  it("validateResetToken returns what the service's hook answers", async () => {
+  it("validatePasswordResetToken returns what the service's hook answers", async () => {
     const service = createTokenAuthService(async () => testUser);
-    service.validateResetToken = vi.fn(async () => ({
+    service.validatePasswordResetToken = vi.fn(async () => ({
       state: "expired" as const,
     }));
     const store = setup(service);
 
-    expect(await store.validateResetToken("tok")).toEqual({ state: "expired" });
-    expect(service.validateResetToken).toHaveBeenCalledWith("tok");
+    expect(await store.validatePasswordResetToken("tok")).toEqual({
+      state: "expired",
+    });
+    expect(service.validatePasswordResetToken).toHaveBeenCalledWith("tok");
   });
 
-  it("validateResetToken resolves with nothing when the service has no hook", async () => {
+  it("validatePasswordResetToken resolves with nothing when the service has no hook", async () => {
     const store = setup(createTokenAuthService(async () => testUser));
 
-    expect(await store.validateResetToken("tok")).toBeUndefined();
+    expect(await store.validatePasswordResetToken("tok")).toBeUndefined();
   });
 });

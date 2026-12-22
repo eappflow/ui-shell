@@ -18,7 +18,7 @@ import type {
   PasswordResetRequest,
   PasswordResetConfirm,
   ChangePasswordRequest,
-  ResetTokenStatus,
+  PasswordResetTokenStatus,
   ThemeSettings,
   AppConfig,
   MicrosoftSSOLoginRequest,
@@ -69,7 +69,7 @@ export interface AuthService {
    * expired or used link right away (and invitation wording for an
    * invitation); when absent, or when it throws, the page just shows the form.
    */
-  validateResetToken?(token: string): Promise<ResetTokenStatus>;
+  validatePasswordResetToken?(token: string): Promise<PasswordResetTokenStatus>;
 
   /** Confirm password reset with token */
   confirmPasswordReset(request: PasswordResetConfirm): Promise<void>;

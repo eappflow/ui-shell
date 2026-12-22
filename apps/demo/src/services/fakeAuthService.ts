@@ -7,7 +7,7 @@
 import type {
   TokenAuthService,
   AuthResult,
-  ResetTokenStatus,
+  PasswordResetTokenStatus,
   User,
 } from "@eappflow/ui-shell";
 
@@ -22,7 +22,7 @@ function validationError(errors: Record<string, string[]>): Error {
  * What the demo says about a link's token: `expired`, `used` and `invalid` are
  * those states, `invite-*` is an invitation of the user `demo`, anything else a valid reset.
  */
-function tokenStatus(token: string): ResetTokenStatus {
+function tokenStatus(token: string): PasswordResetTokenStatus {
   if (token === "expired" || token === "used" || token === "invalid") {
     return { state: token };
   }
@@ -90,7 +90,9 @@ export function createFakeAuthService(): TokenAuthService {
       // Always succeeds in demo mode
     },
 
-    async validateResetToken(token: string): Promise<ResetTokenStatus> {
+    async validatePasswordResetToken(
+      token: string,
+    ): Promise<PasswordResetTokenStatus> {
       await new Promise((r) => setTimeout(r, 300));
       return tokenStatus(token);
     },
