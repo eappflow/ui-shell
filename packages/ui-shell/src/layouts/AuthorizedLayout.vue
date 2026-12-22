@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, inject, watch } from "vue";
+import { ref, computed, inject, watch, useTemplateRef } from "vue";
 import { useRouter } from "vue-router";
+import { onKeyStroke, until, useMediaQuery } from "@vueuse/core";
 import Menu from "primevue/menu";
 import Drawer from "primevue/drawer";
 import Popover from "primevue/popover";
@@ -11,6 +12,7 @@ import { useEafLayout } from "../composables/useEafLayout";
 import { APP_CONFIG_KEY } from "../services/interfaces";
 import type { MenuItem as PrimeMenuItem } from "primevue/menuitem";
 import AppMainMenu from "../components/AppMainMenu.vue";
+import AppMenuSearch from "../components/AppMenuSearch.vue";
 import AuthorizedEafLogo from "../components/AuthorizedEafLogo.vue";
 import AppHeader from "../components/AppHeader.vue";
 import AppSidebar from "../components/AppSidebar.vue";
@@ -39,6 +41,31 @@ const toast = useToast();
 
 // Sidebar state (collapsed state lives in the layout store so it persists)
 const mobileSidebarVisible = ref(false);
+const searchFocused = ref(false);
+const isDesktop = useMediaQuery("(min-width: 768px)");
+const desktopSearch =
+  useTemplateRef<InstanceType<typeof AppMenuSearch>>("desktopSearch");
+const mobileSearch =
+  useTemplateRef<InstanceType<typeof AppMenuSearch>>("mobileSearch");
+const desktopMenu =
+  useTemplateRef<InstanceType<typeof AppMainMenu>>("desktopMenu");
+const mobileMenu =
+  useTemplateRef<InstanceType<typeof AppMainMenu>>("mobileMenu");
+
+onKeyStroke(
+  (e) => (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k",
+  (e) => {
+    e.preventDefault();
+    void openMenuSearch();
+  },
+  { dedupe: true },
+);
+
+watch(mobileSidebarVisible, (visible) => {
+  if (!visible) {
+    layout.menuSearch = "";
+  }
+});
 
 // Refs for overlay panels
 const settingsPanel = ref();
@@ -118,6 +145,30 @@ function toggleSidebar(): void {
 
 function handleMenuItemClick(): void {
   mobileSidebarVisible.value = false;
+  layout.menuSearch = "";
+}
+
+async function openMenuSearch(): Promise<void> {
+  const target = isDesktop.value ? desktopSearch : mobileSearch;
+
+  if (isDesktop.value) {
+    searchFocused.value = true;
+  } else {
+    mobileSidebarVisible.value = true;
+  }
+
+  await until(target).toBeTruthy({ flush: "post", timeout: 1000 });
+  target.value?.focus();
+}
+
+function handleDesktopSearchSubmit(): void {
+  if (desktopMenu.value?.openFirstMatch()) {
+    desktopSearch.value?.blur();
+  }
+}
+
+function handleMobileSearchSubmit(): void {
+  mobileMenu.value?.openFirstMatch();
 }
 
 async function handleLogout(): Promise<void> {
@@ -135,6 +186,7 @@ async function handleLogout(): Promise<void> {
     <!-- Desktop Sidebar -->
     <AppSidebar
       :collapsed="layout.sidebarCollapsed"
+      :keep-open="searchFocused"
       @toggle="layout.toggleSidebar()"
     >
       <!-- Logo Area -->
@@ -144,7 +196,24 @@ async function handleLogout(): Promise<void> {
 
       <!-- Sidebar Content -->
       <template #default="{ compact }">
-        <AppMainMenu :compact="compact" />
+        <div
+          v-if="!compact"
+          class="sticky -top-2 z-10 -mt-2 bg-eaf-card pt-2 pb-2"
+        >
+          <AppMenuSearch
+            ref="desktopSearch"
+            v-model="layout.menuSearch"
+            show-shortcut
+            @focus="searchFocused = true"
+            @blur="searchFocused = false"
+            @submit="handleDesktopSearchSubmit"
+          />
+        </div>
+        <AppMainMenu
+          ref="desktopMenu"
+          :compact="compact"
+          :search="layout.menuSearch"
+        />
       </template>
     </AppSidebar>
 
@@ -154,7 +223,17 @@ async function handleLogout(): Promise<void> {
         <AuthorizedEafLogo :show-app-name="true" />
       </template>
 
-      <AppMainMenu @item-click="handleMenuItemClick" />
+      <AppMenuSearch
+        ref="mobileSearch"
+        v-model="layout.menuSearch"
+        class="mb-2"
+        @submit="handleMobileSearchSubmit"
+      />
+      <AppMainMenu
+        ref="mobileMenu"
+        :search="layout.menuSearch"
+        @item-click="handleMenuItemClick"
+      />
     </Drawer>
 
     <!-- Main Content Area -->

@@ -23,6 +23,7 @@ export const useLayoutStore = defineStore("layout", () => {
     STORAGE_KEYS.SIDEBAR_COLLAPSED,
     false,
   );
+  const menuSearch = ref("");
   /** Keys of the menu groups the user folded */
   const collapsedMenuGroups = useLocalStorage<string[]>(
     STORAGE_KEYS.MENU_COLLAPSED_GROUPS,
@@ -37,6 +38,9 @@ export const useLayoutStore = defineStore("layout", () => {
   /** The titles pages ask for with usePageTitle - the tab shows the last one */
   const pageTitles = ref<(() => string)[]>([]);
 
+  function setMenuSearch(query: string) {
+    menuSearch.value = query;
+  }
   function toggleChatPanel() {
     chatPanelOpen.value = !chatPanelOpen.value;
   }
@@ -98,6 +102,8 @@ export const useLayoutStore = defineStore("layout", () => {
 
   return {
     sidebarCollapsed,
+    menuSearch,
+    setMenuSearch,
     collapsedMenuGroups,
     darkMode,
     primaryColor,
