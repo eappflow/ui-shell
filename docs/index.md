@@ -25,7 +25,7 @@ features:
     details: Each module adds its own routes, menu items and permissions. Teams build them apart, and the shell puts them together.
     link: /core-concepts/modules
   - title: 🔐 Auth and permissions
-    details: Login, password reset and Microsoft SSO screens. Menu items and pages show only to users with the right permissions.
+    details: Login, password reset and Microsoft and Google SSO screens. Menu items and pages show only to users with the right permissions.
   - title: 📝 Zod-driven forms
     details: One schema checks the values, marks the required fields and puts the API's errors under the right fields.
     link: /core-concepts/forms
