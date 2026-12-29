@@ -48,16 +48,27 @@
   }
 }
 
+/* In `base`, so a dialog's own max-w-* still wins */
+@layer base {
+  .p-dialog {
+    max-width: 100%;
+  }
+}
+
 /* The open right aside (AppAside, --eaf-aside-width), e.g. the AI chat, docks on the right from md up: modal dialogs
    keep to the room beside it, maximized ones too - their forms are often the ones the chat fills.
    PrimeVue puts them in <body>, out of the layout's reach, hence :has(). Unlayered and !important,
-   as the mask's size is inline. */
+   as the mask's size is inline. The mask eases along with the aside's slide and the layout's margin. */
 @media (min-width: 768px) {
-  html:has(.eaf-aside[data-side="right"][data-open="true"]) .p-dialog-mask {
-    width: calc(100% - var(--eaf-aside-width)) !important;
+  .p-dialog-mask {
+    @apply transition-[width] duration-300 motion-reduce:transition-none;
   }
 
-  html:has(.eaf-aside[data-side="right"][data-open="true"]) .p-dialog {
-    max-width: 100%;
+  .eaf-aside-resizing .p-dialog-mask {
+    transition: none;
+  }
+
+  html:has(.eaf-aside[data-side="right"][data-open="true"]) .p-dialog-mask {
+    width: calc(100% - var(--eaf-aside-width)) !important;
   }
 }
