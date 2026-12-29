@@ -1,49 +1,106 @@
-# eappflow/ui-shell
+# UI Shell
 
-This repository conrtains the UI Shell. The UI Shell provides a consistent layout and navigation structure for the application.
-It is generic and can be used across different applications within the eAppFlow ecosystem.
+[![npm version][npm-version-src]][npm-version-href]
+[![npm downloads][npm-downloads-src]][npm-downloads-href]
+[![License][license-src]][license-href]
+[![Vue][vue-src]][vue-href]
 
-It contains application structure for business applications, and also provides a set of reusable components that can be used to build the user interface of the application.
+UI Shell is a [Vue](https://vuejs.org) plugin for business applications, built on [PrimeVue](https://primevue.org) and [Tailwind CSS](https://tailwindcss.com). It sets up the login flow, layout, navigation, permissions and theming, and your app adds its pages as modules. It also comes with [Zod](https://zod.dev)-driven forms and an AI assistant that can fill them in.
 
-## Packages:
+> [!WARNING]
+> UI Shell is under heavy development, and any release may change the API. Pin exact versions and read the [changelog](packages/ui-shell/CHANGELOG.md) before you update.
 
-@eappflow/ui-shell - The main package that contains the UI Shell components and layout. Main flow for authentication, navigation, and layout.
-@eappflow/ui-shell-components - A package that contains reusable UI components that can be used within the UI Shell. These components include buttons, forms, modals, and other common UI elements.
+## Documentation
 
-## Skills for AI agents:
+Visit https://eappflow.github.io/ui-shell/ to explore the documentation.
+
+## Packages
+
+- [`@eappflow/ui-shell`](packages/ui-shell): The Vue plugin with the layout, auth flow, router and navigation.
+- [`@eappflow/ui-shell-components`](packages/ui-shell-components): Form, validation and filter components.
+
+## Installation
+
+```bash
+pnpm add @eappflow/ui-shell vue primevue @primeuix/themes primeicons
+pnpm add -D tailwindcss @tailwindcss/vite tailwindcss-primeui
+```
+
+1. Add the Tailwind CSS plugin in your `vite.config.ts`:
+
+```ts
+import { defineConfig } from "vite";
+import vue from "@vitejs/plugin-vue";
+import tailwindcss from "@tailwindcss/vite";
+
+export default defineConfig({
+  plugins: [vue(), tailwindcss()],
+});
+```
+
+2. Import the styles in your CSS:
+
+```css
+/* src/assets/main.css */
+@import "tailwindcss";
+@import "tailwindcss-primeui";
+@import "primeicons/primeicons.css";
+@custom-variant dark (&:is(.dark, .dark *));
+
+@import "@eappflow/ui-shell/style";
+```
+
+3. Use the plugin in your `main.ts`. It creates the router and Pinia for you:
+
+```ts
+import "./assets/main.css";
+
+import { createApp } from "vue";
+import PrimeVue from "primevue/config";
+import Aura from "@primeuix/themes/aura";
+import { EAppFlowUIShell } from "@eappflow/ui-shell";
+
+import App from "./App.vue";
+import { authService } from "./services/authService";
+
+const app = createApp(App);
+
+app.use(PrimeVue, {
+  theme: { preset: Aura, options: { darkModeSelector: ".dark" } },
+});
+
+app.use(EAppFlowUIShell, {
+  modules: [],
+  appConfig: { name: "MyApp", version: "1.0.0" },
+  services: { authService },
+});
+
+app.mount("#app");
+```
+
+`App.vue` only needs a `<router-view />`, and `authService` connects the shell to your backend. Learn more in the [getting started guide](https://eappflow.github.io/ui-shell/guide/getting-started).
+
+## Skills for AI agents
+
+Teach your AI coding agent to use UI Shell:
 
 ```bash
 pnpm dlx skills add eappflow/ui-shell
 ```
 
-- `ui-shell` - modules, routes, menu, permissions, translations and views with PrimeVue
-- `ui-shell-components` - forms with `useEafForm` and `EafFormItem`
+The skills live in [`skills/`](skills). Update them together with the docs when the API changes.
 
-They live in [`skills/`](skills). Update them together with the docs when the API changes.
+## License
 
-## Concept:
+Licensed under the [MIT license](LICENSE).
 
-The libraries deliver configurable and extensible UI components that can be easily integrated into different applications. The UI Shell provides a consistent user experience across applications, while the reusable components allow for flexibility and customization.
-It is designed to easily replace the UI Shell with a different implementation if needed, without affecting the core functionality of the application. This modular approach allows for better maintainability and scalability of the application.
-The concept of modules allows them to be independently developed and maintained, enabling better separation of concerns and easier collaboration among development teams. Each module can be developed and tested independently, and then integrated into the main application when ready. This approach promotes code reusability and makes it easier to manage the complexity of large applications.
+<!-- Badges -->
 
-## Module interfaces:
-
-- Menu items Navigation structure
-- Events
-- Shared components
-- permissions
-
-## AI
-
-It is designed for AI-driven development.
-
-## Stack:
-
-Vue.js 3
-TypeScript
-PrimeVue
-Vite  
-pnpm
-Tailwind CSS
-Vitest
+[npm-version-src]: https://img.shields.io/npm/v/@eappflow/ui-shell.svg?style=flat&colorA=18181B&colorB=3B82F6
+[npm-version-href]: https://npmjs.com/package/@eappflow/ui-shell
+[npm-downloads-src]: https://img.shields.io/npm/dm/@eappflow/ui-shell.svg?style=flat&colorA=18181B&colorB=3B82F6
+[npm-downloads-href]: https://npmjs.com/package/@eappflow/ui-shell
+[license-src]: https://img.shields.io/github/license/eappflow/ui-shell.svg?style=flat&colorA=18181B&colorB=3B82F6
+[license-href]: LICENSE
+[vue-src]: https://img.shields.io/badge/Vue-18181B?logo=vuedotjs
+[vue-href]: https://vuejs.org
