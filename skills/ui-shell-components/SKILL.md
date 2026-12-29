@@ -12,12 +12,14 @@ Every form uses `useEafForm` + `EafFormItem`. They hold the values, validate, su
 1. **No hand-made form logic.** No `reactive` form object with an `errors` map, no `isSubmitting` ref, no `try/catch` that maps API errors, no other form library (`@primevue/forms`, VeeValidate, FormKit).
 2. **Every input sits in an `EafFormItem`** with `:field="$f.fields.<path>"`. It renders the label, the required `*`, the error and the input's invalid state. Don't add your own `<label>`, `:invalid`, `<small>` error or `*`.
 3. **Take the `id` from the slot** (`v-slot="{ id }"`) and give it to the input, so the label points at it. Never write the id by hand. The prop depends on the component, see [Inputs](#inputs).
-4. **Rules live in the Zod schema** (Zod 4). If the app generates schemas from its API (e.g. with Orval), use the generated one and `.extend()` / `.omit()` / `.pick()` it. Don't write a copy.
+4. **Prefer the Zod schema generated from the API's OpenAPI spec.** Look for one before writing a schema by hand, see [Schema from OpenAPI](#schema-from-openapi). All validation rules live in the schema (Zod 4).
 5. **Don't repeat empty values.** The form starts with the schema's empty values. Pass `defaultValues` only for what differs.
 6. **Refs need `.value` in templates too**: `$f.loading.value`, `$f.isDirty.value`. `$f.data` and `$f.fields` don't.
 7. **Use only the API described here.** If something is missing, read the types in `node_modules/@eappflow/ui-shell-components/dist` instead of guessing.
 
 ## Example
+
+The schema is written by hand here to keep the example complete.
 
 ```vue
 <script setup lang="ts">
@@ -77,7 +79,42 @@ const $f = useEafForm({
 
 Always render `EafFormValidationSummary`: errors that belong to no visible field show only there.
 
-In an app that translates its texts, pass translated labels (`:label="t('name', 'Name', 'Nazwa')"`).
+In an app that translates its texts, pass translated labels: `:label="t('name', 'Name', 'Nazwa')"`. `t` comes from the module's `useScopedI18n()`, made with `createScopedI18n` from `@eappflow/ui-shell`.
+
+## Wrong and right
+
+State and submit:
+
+```ts
+// Wrong
+const form = reactive({ name: "" });
+const errors = ref<Record<string, string>>({});
+const isSubmitting = ref(false);
+async function save() {
+  if (!form.name) errors.value.name = "Required";
+  // ...try/catch, error mapping, isSubmitting
+}
+
+// Right
+const $f = useEafForm({
+  schema: createContactBody,
+  onSubmit: (values) => api.createContact(values),
+});
+```
+
+Field:
+
+```vue
+<!-- Wrong -->
+<label for="name">Name *</label>
+<InputText id="name" v-model="form.name" :invalid="!!errors.name" />
+<small v-if="errors.name" class="text-red-500">{{ errors.name }}</small>
+
+<!-- Right -->
+<EafFormItem v-slot="{ id }" :field="$f.fields.name" label="Name">
+  <InputText :id="id" v-model="$f.data.name" fluid />
+</EafFormItem>
+```
 
 ## Inputs
 
@@ -87,7 +124,47 @@ In an app that translates its texts, pass translated labels (`:label="t('name', 
 | `InputNumber`, `DatePicker`, `Password`, `MultiSelect`, `AutoComplete`, `Checkbox`, `RadioButton`, `ToggleSwitch` | `:input-id`             |
 | `Select`                                                                                                          | `:label-id`             |
 
-## Schema
+## Schema from OpenAPI
+
+A generated schema checks what the API takes and follows it when it changes. Pick the first that applies:
+
+1. **The app already generates Zod schemas** (look for `orval.config.*`, a `*.zod.ts` file, or an API client package that exports `create...Body`). Import the request's schema. If it is missing or out of date, run the app's generate script. Never edit generated files.
+2. **The API has an OpenAPI spec, but no Zod schemas are generated.** Suggest adding [Orval](https://orval.dev) with `client: "zod"`. Ask before you add the dependency:
+
+   ```ts
+   // orval.config.ts
+   import { defineConfig } from "orval";
+
+   export default defineConfig({
+     schemas: {
+       input: { target: "./openapi.json" },
+       output: { client: "zod", target: "./src/generated/schemas.zod.ts" },
+     },
+   });
+   ```
+
+3. **No spec, or a form that sends no API request.** Write the schema by hand.
+
+For an operation `createContact`, the request body's schema is `createContactBody`:
+
+```ts
+import { createContactBody } from "../generated/schemas.zod";
+
+const $f = useEafForm({
+  schema: createContactBody,
+  onSubmit: (values) => api.createContact(values),
+});
+```
+
+Change it only where the form differs from the request:
+
+- A field only the form has: `createContactBody.extend({ acceptTerms: z.literal(true) })`. Take it out again before sending.
+- A field the form must not send: `.omit({ customData: true })`.
+- A form for part of the request: `.pick({ name: true, email: true })`.
+
+If a rule is wrong or missing, fix it in the API's spec, not in the form. For example, a required string is marked required in the form only with `minLength: 1` in the spec.
+
+## Schema rules
 
 - `z.string()` may stay empty. `z.string().min(1)` is required.
 - `z.number()`, `z.date()`, `z.enum()`, `z.email()` are required as they are. `.nullable()` or `.optional()` lets them stay empty.
