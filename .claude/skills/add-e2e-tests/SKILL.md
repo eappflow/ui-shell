@@ -1,6 +1,8 @@
 ---
 name: add-e2e-tests
 description: Add a Playwright e2e test driving the demo app in this repo. Use when the user wants to add/write e2e tests, cover a user flow end-to-end, or test something with Playwright.
+metadata:
+  internal: true
 ---
 
 # Add E2E Tests

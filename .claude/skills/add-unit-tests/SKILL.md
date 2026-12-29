@@ -1,6 +1,8 @@
 ---
 name: add-unit-tests
 description: Add a Vitest unit test for a store, composable, component, or util in this repo. Use when the user wants to add/write unit tests, increase coverage, or test a specific file with Vitest.
+metadata:
+  internal: true
 ---
 
 # Add Unit Tests
