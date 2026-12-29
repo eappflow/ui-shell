@@ -95,13 +95,16 @@ pnpm --filter @eappflow/ui-shell test           # Run ui-shell tests
 pnpm --filter @eappflow/ui-shell type-check     # Type-check ui-shell
 pnpm --filter @eappflow/demo build              # Build demo app
 
+# PrimeVue docs MCP server for Claude Code (.mcp.json) - install it once per checkout
+pnpm mcp:setup
+
 # Publishing (via changesets — CI only, see .github/workflows/release.yml)
 ```
 
 ### Requirements
 
 - **Node.js**: >= 20.0.0
-- **pnpm**: >= 9.0.0
+- **pnpm**: >= 11.0.0
 
 ### CI Pipeline
 
