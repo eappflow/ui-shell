@@ -4,6 +4,7 @@ import {
   EafFormValidationSummary,
   useEafForm,
 } from "@eappflow/ui-shell-components";
+import { useLayoutStore } from "@eappflow/ui-shell";
 import { watch } from "vue";
 import { z } from "zod";
 import Button from "primevue/button";
@@ -17,6 +18,7 @@ const visible = defineModel<boolean>("visible", { required: true });
 
 const confirm = useConfirm();
 const toast = useToast();
+const layoutStore = useLayoutStore();
 
 // The contact as an API would return it
 const contact = {
@@ -101,9 +103,17 @@ function close(): void {
     </form>
 
     <template #footer>
+      <Button
+        label="Ask AI"
+        icon="pi pi-sparkles"
+        text
+        class="mr-auto"
+        data-testid="dialog-ai-chat-button"
+        @click="layoutStore.toggleChatPanel()"
+      />
       <span
         v-if="$f.isDirty.value"
-        class="text-surface-500 mr-auto text-sm"
+        class="text-surface-500 text-sm"
         data-testid="unsaved-changes"
       >
         Unsaved changes
