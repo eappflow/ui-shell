@@ -132,6 +132,23 @@ services: {
   your app adds come back untouched. A failed save is not retried by itself:
   the next change sends it along.
 
+## Skills for AI agents
+
+If you write code with an AI agent (Claude Code, Codex, Cursor...), install the
+shell's skills in your app. They teach the agent to use the shell's API instead
+of making up its own:
+
+```bash
+pnpm dlx skills add eappflow/ui-shell
+```
+
+- `ui-shell`: modules, routes, menu, permissions, translations, and views with
+  PrimeVue.
+- `ui-shell-components`: [forms](../core-concepts/forms.md) with `useEafForm`
+  and `EafFormItem`, with schemas generated from your OpenAPI spec.
+
+The installer lets you pick one or both.
+
 ## Next steps
 
 - [Modules](../core-concepts/modules.md): add routes, menu items and permissions.
