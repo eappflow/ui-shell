@@ -10,6 +10,17 @@ It contains application structure for business applications, and also provides a
 @eappflow/ui-shell - The main package that contains the UI Shell components and layout. Main flow for authentication, navigation, and layout.
 @eappflow/ui-shell-components - A package that contains reusable UI components that can be used within the UI Shell. These components include buttons, forms, modals, and other common UI elements.
 
+## Skills for AI agents:
+
+```bash
+pnpm dlx skills add eappflow/ui-shell
+```
+
+- `ui-shell` - modules, routes, menu, permissions, translations and views with PrimeVue
+- `ui-shell-components` - forms with `useEafForm` and `EafFormItem`
+
+They live in [`skills/`](skills). Update them together with the docs when the API changes.
+
 ## Concept:
 
 The libraries deliver configurable and extensible UI components that can be easily integrated into different applications. The UI Shell provides a consistent user experience across applications, while the reusable components allow for flexibility and customization.
