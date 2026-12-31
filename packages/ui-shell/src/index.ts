@@ -43,6 +43,7 @@ export type {
   UserPreferences,
   UserPreferencesService,
   MicrosoftSSOService,
+  GoogleSSOService,
   AiChatService,
 } from "./services/interfaces";
 
@@ -82,12 +83,16 @@ export { getEafI18n } from "./composables/createEafI18n";
 // ─── Views ─────────────────────────────────────────────────────────────────
 export { default as EafAiChatView } from "./views/AiChatView.vue";
 
+// ─── Components ────────────────────────────────────────────────────────────
+export { default as EafGoogleSignInButton } from "./components/GoogleSignInButton.vue";
+
 // ─── Types ──────────────────────────────────────────────────────────────────
 export type {
   User,
   AuthState,
   LoginRequest,
   MicrosoftSSOLoginRequest,
+  GoogleSSOLoginRequest,
   AuthResult,
   RefreshRequest,
   LogoutRequest,

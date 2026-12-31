@@ -52,6 +52,11 @@ export interface MicrosoftSSOLoginRequest {
   accessToken: string;
 }
 
+export interface GoogleSSOLoginRequest {
+  /** The Google ID token (a JWT) handed back by Google Identity Services */
+  credential: string;
+}
+
 export interface AuthResult {
   accessToken: string;
   refreshToken: string;

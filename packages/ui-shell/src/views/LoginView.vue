@@ -9,6 +9,7 @@ import IconField from "primevue/iconfield";
 import InputIcon from "primevue/inputicon";
 import Message from "primevue/message";
 import { useAuthStore } from "../stores/useAuthStore";
+import GoogleSignInButton from "../components/GoogleSignInButton.vue";
 import { APP_CONFIG_KEY } from "../services/interfaces";
 import {
   EafFormItem,
@@ -84,6 +85,18 @@ async function handleLoginWithMicrosoftSSO(): Promise<void> {
   try {
     // It should redirect to Microsoft login page, so we don't need to handle the result here
     await authStore.loginWithMicrosoftSSO(redirectUrl.value);
+  } catch {
+    // Already parsed and shown via the shared validation banner in useAuthStore.
+  } finally {
+    loadingSSO.value = false;
+  }
+}
+
+async function handleLoginWithGoogleSSO(credential: string): Promise<void> {
+  loadingSSO.value = true;
+  try {
+    await authStore.loginWithGoogleSSO(credential);
+    router.push(redirectUrl.value);
   } catch {
     // Already parsed and shown via the shared validation banner in useAuthStore.
   } finally {
@@ -205,6 +218,7 @@ async function handleLoginWithMicrosoftSSO(): Promise<void> {
           size="large"
           @click="handleLoginWithMicrosoftSSO"
         />
+        <GoogleSignInButton @credential="handleLoginWithGoogleSSO" />
       </form>
     </template>
   </Card>

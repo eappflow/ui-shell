@@ -110,6 +110,45 @@ Two transports are supported, picked by `AuthService.mode`:
 In session mode `useAuthStore().accessToken` stays `null` and `isAuthenticated`
 is driven by the loaded user, so don't read the token in interceptors.
 
+## Sign in with Google
+
+Give the shell a `GoogleSSOService` and the login page shows Google's button:
+
+```ts
+services: {
+  authService,
+  googleSSOService: {
+    clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+    login: ({ credential }) => api.post("/auth/google", { credential }),
+  },
+},
+```
+
+- `clientId` is the OAuth client ID (type "Web application") of your Google
+  Cloud project. Add your app's address, e.g. `http://localhost:5173`, to its
+  **Authorized JavaScript origins**. Without a `clientId`, or with
+  `enabled: false`, there is no button.
+- `login` gets `credential`, a Google ID token. Your backend must verify it
+  (signature, expiry and that `aud` is your client ID) and find the user by its
+  `sub` - an email can change. `login` resolves like `AuthService.login()`: with
+  the app's own tokens, or with nothing in session mode.
+
+`EafGoogleSignInButton` shows the same button elsewhere, e.g. on a page where a
+signed-in user links their Google account. It only emits the token, what
+happens next is up to you:
+
+```vue
+<script setup lang="ts">
+import { EafGoogleSignInButton } from "@eappflow/ui-shell";
+</script>
+
+<template>
+  <EafGoogleSignInButton @credential="(credential) => link(credential)" />
+</template>
+```
+
+It needs `googleSSOService` too, for the `clientId`.
+
 ## User preferences
 
 The user's dark mode, language and [pinned pages](../core-concepts/routes-and-menu.md#pinned-pages)
