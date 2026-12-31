@@ -1,5 +1,15 @@
 # @eappflow/ui-shell
 
+## 1.8.0
+
+### Minor Changes
+
+- ace4f99: Add "Sign in with Google" (Google Identity Services): provide `services.googleSSOService` (`clientId` + `login({ credential })`, which exchanges the Google ID token for the app's tokens) and the login page shows Google's button. `EafGoogleSignInButton` renders the same button elsewhere, e.g. for a page that links the signed-in user's Google account, and emits the ID token as `credential`.
+
+### Patch Changes
+
+- 27e49b9: Dialog backdrop now eases along with the AI panel's slide, and the dialog keeps its own `max-w-*` while the panel is open.
+
 ## 1.7.0
 
 ### Minor Changes
